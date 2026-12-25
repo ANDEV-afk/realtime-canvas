@@ -1,19 +1,27 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useMaxZIndex } from "@/hooks/useMaxZIndex";
 import { useSelf } from "@liveblocks/react";
 import { useCallback, useEffect, useState } from "react";
 import { useEditor } from "tldraw";
 import { CommentPin, FloatingComposer } from "@liveblocks/react-ui";
-import { MessageSquare } from 'lucide-react';
+import { MessageSquare } from "lucide-react";
 
 interface PlaceThreadButtonProps {
-  isPlacing?: boolean; // external prop scene like toolbar, otherwise + button. 
+  controls: HTMLDivElement | null;
+  isPlacing?: boolean; // external prop scene like toolbar, otherwise + button.
   onStopPlacing?: () => void;
 }
-export function PlaceThreadButton({isPlacing,onStopPlacing}:PlaceThreadButtonProps){
+export function PlaceThreadButton({
+  isPlacing,
+  onStopPlacing,
+  controls,
+}: PlaceThreadButtonProps) {
   const editor = useEditor();
-  const [internalState,setInternalState] = useState<"initial" | "placing" | "placed">("initial");
+  const [internalState, setInternalState] = useState<
+    "initial" | "placing" | "placed"
+  >("initial");
   const [worldCoords, setWorldCoords] = useState({ x: 0, y: 0 });
   const [screenCoords, setScreenCoords] = useState({ x: 0, y: 0 });
 
@@ -21,13 +29,22 @@ export function PlaceThreadButton({isPlacing,onStopPlacing}:PlaceThreadButtonPro
   const isDark = editor ? editor.user.getIsDarkMode() : true;
   const themeAttribute: "dark" | "light" = isDark ? "dark" : "light";
 
-  const activePlacing = isPlacing !== undefined ? isPlacing : internalState === "placing";
+  const activePlacing =
+    isPlacing !== undefined ? isPlacing : internalState === "placing";
 
-  const reset = useCallback(()=>{
-    setInternalState("initial");  
-    if(onStopPlacing) onStopPlacing();
-  },[onStopPlacing]);
+  const reset = useCallback(() => {
+    setInternalState("initial");
+    if (onStopPlacing) onStopPlacing();
+  }, [onStopPlacing]);
 
+  useEffect(() => {
+    if (!activePlacing) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") reset();
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [activePlacing, reset]);
   const handleCanvasClick = (e: React.MouseEvent) => {
     if (!editor) return;
 
@@ -36,7 +53,7 @@ export function PlaceThreadButton({isPlacing,onStopPlacing}:PlaceThreadButtonPro
     const clientY = e.clientY - containerBounds.top;
 
     // Screen Viewport Point ko Tldraw Page Space mein transform karein
-    const pagePoint = editor.screenToPage({ x: clientX, y: clientY });
+    const pagePoint = editor.screenToPage({ x: e.clientX, y: e.clientY });
 
     setWorldCoords({ x: pagePoint.x, y: pagePoint.y });
     setScreenCoords({ x: clientX, y: clientY });
@@ -45,24 +62,33 @@ export function PlaceThreadButton({isPlacing,onStopPlacing}:PlaceThreadButtonPro
 
   return (
     <>
-      {isPlacing === undefined && ( // coming from internal state(means show + button)
-        <div style={{position: "absolute", top: 12, right: 390, zIndex: 10000}}>
-          <button
-            onClick={() => setInternalState((prev) => (prev === "placing" ? "initial" : "placing"))}
-            title="Add Comment"
-            className="flex items-center justify-center text-zinc-900 dark:text-zinc-100 hover:opacity-70 transition-opacity p-1"
-          >
-            <MessageSquare/>
-          </button>
-        </div>
-      )}
+      {isPlacing === undefined &&
+        controls &&
+        createPortal(
+          <div>
+            <button
+              onClick={() =>
+                setInternalState((prev) =>
+                  prev === "placing" ? "initial" : "placing",
+                )
+              }
+              title={activePlacing ? "Cancel comment" : "Add comment"}
+              aria-label="Add comment"
+              aria-pressed={activePlacing}
+              className="flex items-center justify-center text-zinc-900 dark:text-zinc-100 hover:opacity-70 transition-opacity p-1"
+            >
+              <MessageSquare />
+            </button>
+          </div>,
+          controls,
+        )}
 
       {/* Placing Overlay Backdrop */}
       {activePlacing && (
         <div
           style={{
             position: "absolute",
-            inset: 0, 
+            inset: 0,
             background: "rgba(0, 0, 0, 0.4)",
             zIndex: 99998,
             cursor: "none",
@@ -106,13 +132,13 @@ function ThreadComposer({
   onSubmit,
   theme,
 }: {
-  worldCoords: {x: number, y:number};
-  screenCoords: {x: number, y:number};
-  onSubmit: ()=> void;
+  worldCoords: { x: number; y: number };
+  screenCoords: { x: number; y: number };
+  onSubmit: () => void;
   theme: "dark" | "light";
 }) {
   const creatorId = useSelf((me) => me.id);
-  const maxZIndex = useMaxZIndex(); 
+  const maxZIndex = useMaxZIndex();
 
   return (
     <div
@@ -139,15 +165,15 @@ function ThreadComposer({
         <CommentPin userId={creatorId ?? undefined} corner="top-left" />
       </FloatingComposer>
     </div>
-  )
+  );
 }
 
 interface NewThreadCursorProps {
   theme: "dark" | "light";
 }
 
-function NewThreadCursor({theme}: NewThreadCursorProps){
-  const [coords,setCoords] = useState({x: -10000, y:-10000});
+function NewThreadCursor({ theme }: NewThreadCursorProps) {
+  const [coords, setCoords] = useState({ x: -10000, y: -10000 });
   const editor = useEditor();
 
   useEffect(() => {
@@ -168,16 +194,16 @@ function NewThreadCursor({theme}: NewThreadCursorProps){
   return (
     <div data-lb-theme={theme}>
       <CommentPin
-      corner="top-left"
-      style={{
-        cursor: "none",
-        position: "absolute",
-        top: 0,
-        left: 0,
-        transform: `translate3d(${coords.x}px, ${coords.y}px, 0)`,
-        zIndex: 999999,
-      }}
-    />
+        corner="top-left"
+        style={{
+          cursor: "none",
+          position: "absolute",
+          top: 0,
+          left: 0,
+          transform: `translate3d(${coords.x}px, ${coords.y}px, 0)`,
+          zIndex: 999999,
+        }}
+      />
     </div>
   );
 }

@@ -1,6 +1,14 @@
-import Link from "next/link";
+import { TipButton } from "@/components/landing/hint";
+import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { motion } from "motion/react";
-import { CustomCursor } from "@/components/landing/custom-cursor";
+import { Input } from "@/components/ui/input";
+import {
+  Experience,
+  Brand,
+  Mascot,
+  Controls,
+} from "@/components/landing/experience";
 
 export function GoogleIcon() {
   return (
@@ -25,107 +33,59 @@ export function GoogleIcon() {
   );
 }
 
-function LogoMark() {
+export function PasswordInput({ signup = false }: { signup?: boolean }) {
+  const [visible, setVisible] = useState(false);
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M12 2L19 21L12 17L5 21L12 2Z"
-        fill="#4d49fc"
-        stroke="#ffffff"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
+    <div className="cb-password">
+      <Input
+        id="password"
+        name="password"
+        required
+        type={visible ? "text" : "password"}
+        autoComplete={signup ? "new-password" : "current-password"}
+        minLength={signup ? 8 : 1}
+        placeholder={signup ? "At least 8 characters" : "Enter your password"}
       />
-      <circle cx="12" cy="10" r="1.5" fill="#ffffff" />
-    </svg>
+      <TipButton
+        type="button"
+        aria-label={visible ? "Hide password" : "Show password"}
+        onClick={() => setVisible(!visible)}
+      >
+        {visible ? <EyeOff size={19} /> : <Eye size={19} />}
+      </TipButton>
+    </div>
   );
 }
 
-type AuthShellProps = {
+export function AuthShell({
+  title,
+  description,
+  children,
+  footer,
+}: {
   title: string;
   description: string;
   children: React.ReactNode;
   footer: React.ReactNode;
-};
-
-const DIAGONAL_CARDS_1 = [
-  { title: "Design Sprint 🚀", bg: "#4d49fc", text: "white" },
-  { title: "User Flow Map", bg: "#24cb71", text: "black" },
-  { title: "Wireframe UI", bg: "#ff7237", text: "white" },
-  { title: "Architecture", bg: "#00b6ff", text: "black" },
-];
-
-const DIAGONAL_CARDS_2 = [
-  { title: "Component Token", bg: "#e4ff97", text: "black" },
-  { title: "Checkout UX", bg: "#c4baff", text: "black" },
-  { title: "Kanban Backlog", bg: "#c7f8fb", text: "black" },
-  { title: "Microservices", bg: "#ffc9c1", text: "black" },
-];
-
-export function AuthShell({ title, description, children, footer }: AuthShellProps) {
+}) {
   return (
-    <div
-      className="relative flex h-screen w-screen cursor-none items-center justify-center overflow-hidden bg-[#09090b] px-4 py-4 text-white selection:bg-[#4d49fc]/20"
-      style={{ fontFamily: "var(--font-figmasans)" }}
-    >
-      <CustomCursor />
-
-      {/* Full-width background animation flowing seamlessly across left, center, and right behind the form */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-hidden">
-        <div className="absolute -top-40 -left-40 size-[700px] rounded-full bg-gradient-to-tr from-[#4d49fc]/50 via-[#00b6ff]/30 to-transparent blur-[130px]" />
-        <div className="absolute -bottom-40 -right-40 size-[750px] rounded-full bg-gradient-to-bl from-[#ff7237]/45 via-[#24cb71]/35 to-transparent blur-[150px]" />
-
-        {/* 4-column continuous full-width background card stream covering center behind form with hardware acceleration */}
-        <div className="absolute inset-0 z-0 rotate-[-15deg] scale-150 opacity-35 grid grid-cols-4 gap-6 pointer-events-none px-6">
-          {[DIAGONAL_CARDS_1, DIAGONAL_CARDS_2, DIAGONAL_CARDS_1, DIAGONAL_CARDS_2].map((colCards, colIdx) => (
-            <motion.div
-              key={colIdx}
-              animate={{ y: colIdx % 2 === 0 ? ["0%", "-50%"] : ["-50%", "0%"] }}
-              transition={{ duration: 25 + colIdx * 5, repeat: Infinity, ease: "linear" }}
-              style={{ willChange: "transform" }}
-              className="flex flex-col gap-6 w-full"
-            >
-              {[...colCards, ...colCards].map((card, i) => (
-                <div
-                  key={i}
-                  className="h-36 rounded-2xl p-4 shadow-md flex flex-col justify-between border border-white/20"
-                  style={{ background: card.bg, color: card.text }}
-                >
-                  <div className="font-mono text-[10px] opacity-80">node_0{i + 1}</div>
-                  <div className="text-base font-bold tracking-tight">{card.title}</div>
-                  <div className="h-1.5 w-12 rounded-full bg-current opacity-30" />
-                </div>
-              ))}
-            </motion.div>
-          ))}
-        </div>
-      </div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 w-full max-w-[400px]"
+    <Experience auth>
+      <div className="cb-sky" />
+      <header>
+        <Brand />
+        <Controls />
+      </header>
+      <motion.section
+        initial={{ y: 22, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        className="cb-form"
       >
-        <div className="mb-4 flex justify-center">
-          <Link href="/" data-cursor-hover className="flex items-center gap-2.5 transition-opacity hover:opacity-80">
-            <LogoMark />
-            <span className="text-base font-medium tracking-tight text-white">CoolBoard</span>
-          </Link>
-        </div>
-
-        <div className="rounded-2xl border border-white/15 bg-[#18181b]/90 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.8)] sm:p-8">
-          <div className="mb-5 text-center">
-            <h1 className="text-xl font-light tracking-[-0.24px] text-white">{title}</h1>
-            <p className="mt-1 text-sm text-zinc-300">{description}</p>
-          </div>
-
-          <div className="space-y-4">{children}</div>
-
-          <div className="mt-6 border-t border-white/10 pt-4 text-center text-sm text-zinc-300">
-            {footer}
-          </div>
-        </div>
-      </motion.div>
-    </div>
+        <Mascot home />
+        <h1>{title}</h1>
+        <p>{description}</p>
+        {children}
+        <div className="cb-switch">{footer}</div>
+      </motion.section>
+    </Experience>
   );
 }

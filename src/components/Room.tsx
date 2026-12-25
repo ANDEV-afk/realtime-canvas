@@ -6,12 +6,24 @@ import {
   RoomProvider,
   ClientSideSuspense,
 } from "@liveblocks/react/suspense";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoaderCircle } from "lucide-react";
 import { LiveMap } from "@liveblocks/client";
 
 interface RoomProps {
   roomId: string;
   children: ReactNode;
+}
+
+export function BoardLoading({ connecting = false }: { connecting?: boolean }) {
+  return (
+    <div className="ws-message studio-loading text-sm font-medium" role="status">
+      <LoaderCircle
+        aria-hidden="true"
+        className="size-5 motion-safe:animate-spin text-violet-600 dark:text-violet-400"
+      />
+      {connecting ? "Connecting to live board…" : "Opening board…"}
+    </div>
+  );
 }
 
 export function Room({ roomId, children }: RoomProps) {
@@ -23,8 +35,12 @@ export function Room({ roomId, children }: RoomProps) {
           const response = await fetch(`/api/users?ids=${userIds.join(",")}`);
           if (!response.ok) return [];
 
-          const users: Array<{ id: string; name: string; avatar?: string; color?: string }> 
-          = await response.json();
+          const users: Array<{
+            id: string;
+            name: string;
+            avatar?: string;
+            color?: string;
+          }> = await response.json();
 
           return users.map((user) => ({
             name: user.name || "Anonymous",
@@ -39,7 +55,9 @@ export function Room({ roomId, children }: RoomProps) {
       //Mentions (@) Autocomplete Suggestion Callback
       resolveMentionSuggestions={async ({ text }) => {
         try {
-          const response = await fetch(`/api/users/search?q=${encodeURIComponent(text)}`);
+          const response = await fetch(
+            `/api/users/search?q=${encodeURIComponent(text)}`,
+          );
           if (!response.ok) return [];
 
           const userIds: string[] = await response.json();
@@ -60,16 +78,7 @@ export function Room({ roomId, children }: RoomProps) {
           records: new LiveMap(),
         }}
       >
-        <ClientSideSuspense
-          fallback={
-            <div className="flex h-full w-full items-center justify-center bg-zinc-950">
-              <div className="flex flex-col items-center gap-2">
-                <Skeleton className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent bg-zinc-900" />
-                <p className="text-sm text-zinc-400">Connecting to live board...</p>
-              </div>
-            </div>
-          }
-        >
+        <ClientSideSuspense fallback={<BoardLoading connecting />}>
           {children}
         </ClientSideSuspense>
       </RoomProvider>

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Settings2 } from "lucide-react";
 import { authClient, useSession } from "@/lib/auth-client";
+import { getPhotoUrl, isDirectlyUsableUrl } from "@/lib/photo-url";
 import {
   SidebarMenu,
   SidebarMenuButton,
@@ -27,47 +28,20 @@ export function SidebarUser({ user: initialUser, workspaceSlug }: SidebarUserPro
   const router = useRouter();
   const { data: session } = useSession();
   const user = session?.user || initialUser;
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<{ key: string; url: string }>();
+  const image = user.image;
+  const avatarUrl = image && isDirectlyUsableUrl(image)
+    ? image
+    : photo?.key === image ? photo?.url : null;
 
   useEffect(() => {
-    const rawImage = user?.image;
-    if (!rawImage) {
-      setAvatarUrl(null);
-      return;
-    }
-
-    if (rawImage.startsWith("data:") || rawImage.startsWith("blob:")) {
-      setAvatarUrl(rawImage);
-      return;
-    }
-
-    // Extract S3 key if rawImage is a full URL or relative path
-    let key = rawImage;
-    if (rawImage.startsWith("http://") || rawImage.startsWith("https://")) {
-      try {
-        const urlObj = new URL(rawImage);
-        key = urlObj.pathname.startsWith("/")
-          ? urlObj.pathname.slice(1)
-          : urlObj.pathname;
-      } catch {
-        key = rawImage;
-      }
-    }
-
-    // Fetch temporary signed URL for S3 key
-    fetch(`/api/upload/presigned/get?key=${encodeURIComponent(key)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.url) {
-          setAvatarUrl(data.url);
-        } else {
-          setAvatarUrl(rawImage);
-        }
-      })
-      .catch(() => {
-        setAvatarUrl(rawImage);
-      });
-  }, [user?.image]);
+    if (!image || isDirectlyUsableUrl(image)) return;
+    const controller = new AbortController();
+    void getPhotoUrl(image, controller.signal).then((url) => {
+      if (url && !controller.signal.aborted) setPhoto({ key: image, url });
+    });
+    return () => controller.abort();
+  }, [image]);
 
   const initials = user.name
     .split(" ")

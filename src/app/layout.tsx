@@ -1,6 +1,8 @@
+import { MusicProvider } from "@/components/landing/music";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import "./selection.css";
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/sonner";
 import { WebAnalytics } from "@/components/web-analytics";
@@ -49,7 +51,7 @@ export default function RootLayout({
       )}
     >
       <body className="min-h-full flex flex-col">
-        {children}
+        <MusicProvider>{children}</MusicProvider>
         <Toaster />
         <WebAnalytics />
       </body>

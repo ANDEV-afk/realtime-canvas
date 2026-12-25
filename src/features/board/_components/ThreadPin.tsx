@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import { useMaxZIndex } from "@/hooks/useMaxZIndex";
 import { ThreadData } from "@liveblocks/client";
@@ -31,22 +31,27 @@ export function ThreadPin({ thread }: { thread: ThreadData }) {
   }, [thread.createdAt]);
   const [isOpen, setIsOpen] = useState(isBrandNew);
   const [isDragging, setIsDragging] = useState(false);
-  const [localOffset, setLocalOffset] = useState<{ x: number; y: number } | null>(null);
+  const [localOffset, setLocalOffset] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
 
   // FIX #4: is thread ka create-sync abhi pending hai ya nahi
   const [isSyncPending, setIsSyncPending] = useState(() => {
-    return Number(new Date()) - Number(new Date(thread.createdAt)) < CREATE_SYNC_GUARD_MS;
+    return (
+      Number(new Date()) - Number(new Date(thread.createdAt)) <
+      CREATE_SYNC_GUARD_MS
+    );
   });
 
   useEffect(() => {
     if (!isSyncPending) return;
     const elapsed = Number(new Date()) - Number(new Date(thread.createdAt));
     const remaining = CREATE_SYNC_GUARD_MS - elapsed;
-    if (remaining <= 0) {
-      setIsSyncPending(false);
-      return;
-    }
-    const timer = setTimeout(() => setIsSyncPending(false), remaining);
+    const timer = setTimeout(
+      () => setIsSyncPending(false),
+      Math.max(0, remaining),
+    );
     return () => clearTimeout(timer);
     // thread.id change hone par (naya thread mount hua) guard re-evaluate ho
   }, [isSyncPending, thread.id, thread.createdAt]);
@@ -67,22 +72,22 @@ export function ThreadPin({ thread }: { thread: ThreadData }) {
   // ya popup panel (reply/resolve/emoji/"..." menu) ke andar.
   const pinRef = useRef<HTMLSpanElement>(null);
 
-  useEffect(() => {
-    if (isBrandNew) setIsOpen(true);
-  }, [isBrandNew]);
-
   // Liveblocks Metadata se Canvas Ground Coordinates
   const worldX = Number(thread.metadata?.x ?? 0);
   const worldY = Number(thread.metadata?.y ?? 0);
 
   // Tldraw Camera (Zoom/Pan) ke mutabiq Screen Coordinates Convert karna (container-relative)
-  const baseScreenPoint = editor ? editor.pageToScreen({ x: worldX, y: worldY }) : { x: worldX, y: worldY };
+  const baseScreenPoint = editor
+    ? editor.pageToViewport({ x: worldX, y: worldY })
+    : { x: worldX, y: worldY };
   const screenPoint = {
     x: baseScreenPoint.x + (localOffset?.x ?? 0),
     y: baseScreenPoint.y + (localOffset?.y ?? 0),
   };
 
-  const currentZIndex = isOpen ? maxZIndex + 10 : Number(thread.metadata?.zIndex || 1);
+  const currentZIndex = isOpen
+    ? maxZIndex + 10
+    : Number(thread.metadata?.zIndex || 1);
 
   // --- DRAG HANDLERS ---
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -118,7 +123,11 @@ export function ThreadPin({ thread }: { thread: ThreadData }) {
       if (isDragMoved.current && editor) {
         const finalScreenX = baseScreenPoint.x + (localOffset?.x ?? 0);
         const finalScreenY = baseScreenPoint.y + (localOffset?.y ?? 0);
-        const newWorldPoint = editor.screenToPage({ x: finalScreenX, y: finalScreenY });
+        const bounds = editor.getContainer().getBoundingClientRect();
+        const newWorldPoint = editor.screenToPage({
+          x: finalScreenX + bounds.left,
+          y: finalScreenY + bounds.top,
+        });
 
         editThreadMetadata({
           threadId: thread.id,
@@ -183,17 +192,19 @@ export function ThreadPin({ thread }: { thread: ThreadData }) {
       onPointerUp={handlePointerUp}
       onClickCapture={handlePinClick}
       onDragStart={(e) => e.preventDefault()} // FIX #3: kills native HTML5 drag-ghost from the avatar <img>, which was fighting our own pointer-based drag
-      style={{
-        position: "absolute",
-        top: 0,
-        left: 0,
-        transform: `translate3d(${screenPoint.x}px, ${screenPoint.y}px, 0)`,
-        zIndex: currentZIndex,
-        cursor: isDragging ? "grabbing" : "grab",
-        userSelect: "none",
-        touchAction: "none",
-        WebkitUserDrag: "none",
-      } as React.CSSProperties}
+      style={
+        {
+          position: "absolute",
+          top: 0,
+          left: 0,
+          transform: `translate3d(${screenPoint.x}px, ${screenPoint.y}px, 0)`,
+          zIndex: currentZIndex,
+          cursor: isDragging ? "grabbing" : "grab",
+          userSelect: "none",
+          touchAction: "none",
+          WebkitUserDrag: "none",
+        } as React.CSSProperties
+      }
     >
       <FloatingThread
         thread={thread}
@@ -216,7 +227,12 @@ export function ThreadPin({ thread }: { thread: ThreadData }) {
         */}
         <span
           ref={pinRef}
-          style={{ display: "inline-flex", WebkitUserDrag: "none" } as React.CSSProperties}
+          style={
+            {
+              display: "inline-flex",
+              WebkitUserDrag: "none",
+            } as React.CSSProperties
+          }
           draggable={false}
         >
           <CommentPin

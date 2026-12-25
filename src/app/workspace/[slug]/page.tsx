@@ -1,36 +1,19 @@
-"use client"
-
+"use client";
 import { useEffect } from "react";
-import { useRouter, useParams } from "next/navigation";
-import { useSession } from "@/lib/auth-client";
+import { useRouter } from "next/navigation";
+import { useWorkspace } from "@/features/workspace/workspace-context";
+import { WorkspaceDashboard } from "@/features/workspace/workspace-dashboard";
 
 export default function WorkspaceSlugPage() {
+  const { workspace, boards, loading, error } = useWorkspace();
   const router = useRouter();
-  const params = useParams();
-  const slug = params?.slug as string;
-  const { data: session, isPending } = useSession();
-
+  const first = boards[0]?.id;
   useEffect(() => {
-    if (isPending || !slug) return;
-    if (!session) { router.replace("/login"); return; }
-
-    fetch("/api/workspaces")
-      .then(r => r.json())
-      .then(async (workspaces) => {
-        if (!Array.isArray(workspaces)) { router.replace("/workspace"); return; }
-        const workspace = workspaces.find((w: { slug: string }) => w.slug === slug);
-        if (!workspace) { router.replace("/workspace"); return; }
-
-        const boards = await fetch(`/api/workspaces/${workspace.id}/boards`).then(r => r.json());
-        if (Array.isArray(boards) && boards.length > 0) {
-          router.replace(`/workspace/${slug}/board/${boards[0].id}`);
-        }
-      });
-  }, [session, isPending, slug, router]);
-
-  return (
-    <div className="flex flex-1 items-center justify-center">
-      <p className="text-muted-foreground">No boards in this workspace. Create one from the sidebar.</p>
-    </div>
-  );
+    if (loading || error) return;
+    if (!workspace) router.replace("/workspace");
+    else if (first)
+      router.replace(`/workspace/${workspace.slug}/board/${first}`);
+  }, [loading, error, workspace, first, router]);
+  if (first && !error) return null;
+  return <WorkspaceDashboard />;
 }

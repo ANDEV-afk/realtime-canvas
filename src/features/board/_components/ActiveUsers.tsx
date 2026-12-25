@@ -2,12 +2,30 @@
 "use client";
 
 import { useOthers, useSelf } from "@liveblocks/react/suspense";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+
+function Participant({ info, self = false }: {
+  info?: { name?: string; avatar?: string; color?: string };
+  self?: boolean;
+}) {
+  const name = info?.name || (self ? "Anonymous" : "Guest User");
+  const photo = info?.avatar;
+  return (
+    <div
+      role="img"
+      tabIndex={0}
+      aria-label={self ? `You (${name})` : name}
+      className="studio-avatar relative rounded-full font-semibold ring-2 ring-background hover:z-10 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-violet-400 motion-safe:transition-transform hover:scale-105"
+    >
+      <Avatar className="size-full">
+        {photo && /^https?:\/\//i.test(photo) && <AvatarImage src={photo} alt="" />}
+        <AvatarFallback className="text-white uppercase" style={{ backgroundColor: info?.color || "#7047ef" }}>
+          {name[0]}
+        </AvatarFallback>
+      </Avatar>
+    </div>
+  );
+}
 
 export const ActiveUsers = () => {
   // Current Liveblocks room mein connected saare doosre users
@@ -20,41 +38,11 @@ export const ActiveUsers = () => {
   const remainingCount = others.length - maxVisibleAvatars;
 
   return (
-    <div className="flex shrink-0 items-center gap-1 bg-background/80 backdrop-blur-md px-3 py-1.5 rounded-full border border-border/50 shadow-sm relative z-[9999]">
-      <TooltipProvider delayDuration={100}>
+    <div className="studio-presence flex shrink-0 items-center gap-1">
         <div className="flex items-center -space-x-2 overflow-visible">
-          {/* Current Self Avatar */}
-          {self && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div
-                  className="relative flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-background uppercase transition-transform hover:z-10 hover:scale-105 pointer-events-auto"
-                  style={{ backgroundColor: self.info?.color || "#3b82f6" }}
-                >
-                  {self.info?.name?.[0] || "U"}
-                </div>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" className="text-xs z-[9999]">
-                You ({self.info?.name || "Anonymous"})
-              </TooltipContent>
-            </Tooltip>
-          )}
-
-          {/* Active Peers / Other Users Avatars */}
+          {self && <Participant info={self.info} self />}
           {visibleOthers.map(({ connectionId, info }) => (
-            <Tooltip key={connectionId}>
-              <TooltipTrigger asChild>
-                <div
-                  className="relative flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-background uppercase transition-transform hover:z-10 hover:scale-105 pointer-events-auto"
-                  style={{ backgroundColor: info?.color || "#10b981" }}
-                >
-                  {info?.name?.[0] || "G"}
-                </div>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" className="text-xs z-[9999]">
-                {info?.name || "Guest User"}
-              </TooltipContent>
-            </Tooltip>
+            <Participant key={connectionId} info={info} />
           ))}
 
           {/* Excess Users Counter Badge */}
@@ -64,11 +52,11 @@ export const ActiveUsers = () => {
             </div>
           )}
         </div>
-      </TooltipProvider>
 
       {/* Online Counter Text */}
       <span className="ml-2 text-xs font-medium text-muted-foreground">
-        {others.length + 1} online
+        {others.length + 1}
+        <span className="studio-online"> online</span>
       </span>
     </div>
   );

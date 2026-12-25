@@ -1,527 +1,661 @@
 "use client";
 
 import Link from "next/link";
-import { motion, AnimatePresence, useScroll, useTransform } from "motion/react";
-import { useRef, useState, useEffect } from "react";
-import { CustomCursor } from "./custom-cursor";
-import { HeroCollage } from "./hero-collage";
+import Lenis from "lenis";
+import { TipButton } from "@/components/landing/hint";
+import { useEffect, useRef, useState } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+  useMotionValueEvent,
+} from "motion/react";
+import {
+  ArrowRight,
+  Workflow,
+  PanelsTopLeft,
+  Columns3,
+  ArrowUpRight,
+  Play,
+  Frame,
+  Shapes,
+  StickyNote,
+  Type,
+  Spline,
+  History,
+  Menu,
+  MessagesSquare,
+  MousePointer2,
+  PencilLine,
+  Plus,
+  Users,
+  X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { BoardMockup } from "./board-mockup";
+import { Brand, Controls, Experience, Mascot } from "./experience";
+import { useMusic } from "./music";
 
-const NAV_LINKS = ["Features", "Canvas", "Community"];
+const demoUrl = "/coolboard-silk.mp4";
 
-const TOOLS = ["✏️ Pen", "⬜ Shape", "📝 Sticky", "🔗 Connector", "💬 Comment", "🖼 Frame", "✨ Draw"];
-
-const FEATURES = [
-  {
-    icon: "∞",
-    title: "Infinite canvas",
-    body: "Pan, zoom, and draw without boundaries. Your ideas never run out of room.",
-  },
-  {
-    icon: "⚡",
-    title: "Real-time sync",
-    body: "See every cursor, stroke, and edit as it happens. Work together like you're in the same room.",
-  },
-  {
-    icon: "📌",
-    title: "Pinned comments",
-    body: "Drop feedback directly on the board. Threads stay anchored to the work, not lost in chat.",
-  },
-  {
-    icon: "⏱",
-    title: "Version history",
-    body: "Travel back to any snapshot. Explore iterations without losing a single mark.",
-  },
+const links = [
+  ["Canvas", "#canvas"],
+  ["Features", "#features"],
+  ["Examples", "#examples"],
+  ["FAQ", "#faq"],
+];
+const features = [
+  [
+    Users,
+    "Work side by side",
+    "See who’s on the board and follow their cursors as ideas take shape.",
+  ],
+  [
+    MessagesSquare,
+    "Pin feedback",
+    "Start a thread right on a sketch. Reply in context and resolve it when you’re done.",
+  ],
+  [
+    History,
+    "Revisit a version",
+    "Explore a different direction. Use saved snapshots to bring an earlier version back.",
+  ],
+] as const;
+const questions = [
+  [
+    "What is CoolBoard?",
+    "CoolBoard is a shared whiteboard. You can start with a quick sketch, map a process, or move sticky notes around during a team meeting.",
+  ],
+  [
+    "Can we work on the same board at once?",
+    "Yes. Open the same board to see each other’s cursors and edits in real time. Leave pinned comments for teammates who join later.",
+  ],
+  [
+    "Can I try it before creating an account?",
+    "Yes. On this page, try the sample canvas to draw, rearrange notes, and switch between three boards. Changes in the sample stay in this tab and reset when you reload.",
+  ],
+  [
+    "Can I share a board without letting people edit it?",
+    "Choose viewer access when sharing a board for review. Give editor access to people who need to draw or make changes.",
+  ],
+  [
+    "How do I export my work?",
+    "Open the board’s export menu and choose PNG for an image or SVG for a scalable graphic.",
+  ],
 ];
 
-const GALLERY = [
-  {
-    title: "Figma Design System v2.4",
-    creator: "Aarav Sharma",
-    bg: "#e4ff97",
-    desc: "Core UI components & tokens",
-    previewType: "wireframe",
-  },
-  {
-    title: "Stripe Checkout Flow",
-    creator: "Priya Patel",
-    bg: "#c4baff",
-    desc: "Payment UX wireframes",
-    previewType: "flow",
-  },
-  {
-    title: "Linear Triage Board",
-    creator: "Rohan Gupta",
-    bg: "#c7f8fb",
-    desc: "Sprint backlog & epics",
-    previewType: "kanban",
-  },
-  {
-    title: "Architecture Microservices",
-    creator: "Ananya Iyer",
-    bg: "#ffc9c1",
-    desc: "Distributed system topology",
-    previewType: "arch",
-  },
-];
-
-function LogoMark() {
+function Start({ small = false }) {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M12 2L19 21L12 17L5 21L12 2Z"
-        fill="#4d49fc"
-        stroke="#ffffff"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
+    <Button asChild className={small ? "cb-small" : "cb-primary"}>
+      <Link href="/signup">
+        {small ? "Get started" : "Start drawing free"} <ArrowRight />
+      </Link>
+    </Button>
+  );
+}
+
+function Cursor() {
+  return (
+    <div className="cb-pointer" aria-hidden>
+      <svg className="cb-trail" viewBox="0 0 200 106" fill="none">
+        <motion.path
+          d="M1 95C54 98 107 35 75 31C45 27 64 119 194 5"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeDasharray="6 6"
+          strokeLinecap="round"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 0.65 }}
+          transition={{ duration: 1 }}
+        />
+      </svg>
+      <div>
+        <MousePointer2
+          size={38}
+          fill="currentColor"
+          stroke="white"
+          strokeWidth={1.4}
+        />
+        <span>Mia</span>
+      </div>
+    </div>
+  );
+}
+
+const examples = [
+  [
+    Workflow,
+    "Map a user flow",
+    "Trace the first visit from sign-up to a shared board. Mark where a new teammate might get stuck.",
+  ],
+  [
+    PanelsTopLeft,
+    "Sketch a wireframe",
+    "Lay out a landing page before choosing fonts or colors. Pin feedback to the part you want to change.",
+  ],
+  [
+    Columns3,
+    "Plan a release",
+    "Give each task a sticky note. Move it across the board as work goes from a rough idea to a shipped feature.",
+  ],
+] as const;
+
+function Examples() {
+  const [selected, select] = useState(0);
+  return (
+    <section className="cb-section cb-tour" id="examples">
+      <div>
+        <h2>
+          One canvas.
+          <br />
+          <em>Three ways in.</em>
+        </h2>
+        <div className="cb-tour-options">
+          {examples.map(([Icon, title, body], i) => (
+            <button
+              key={title}
+              aria-pressed={selected === i}
+              onClick={() => select(i)}
+            >
+              <Icon />
+              <span>{title}</span>
+              <AnimatePresence initial={false}>
+                {selected === i && (
+                  <motion.span
+                    className="cb-explain"
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.28 }}
+                  >
+                    {body}
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className={"cb-example e" + selected}>
+        <motion.div
+          key={selected}
+          initial={{ opacity: 0, y: 16, scale: 0.96 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={{ once: true }}
+        >
+          {selected === 0 ? (
+            <div className="cb-flow">
+              <span>Sign up</span>
+              <ArrowRight />
+              <span>Create board</span>
+              <ArrowRight />
+              <span>Invite team</span>
+              <small>Where do I share it?</small>
+            </div>
+          ) : selected === 1 ? (
+            <div className="cb-wire">
+              <div>
+                <i />
+                <i />
+                <i />
+              </div>
+              <strong>Studio Journal</strong>
+              <div>
+                <span />
+                <span />
+                <span />
+              </div>
+              <small>Try a wider cover</small>
+            </div>
+          ) : (
+            <div className="cb-kanban">
+              {[
+                ["To do", "Release notes", "Demo video"],
+                ["In progress", "Test invites", "Review copy"],
+                ["Done", "New icons", "Fix toolbar"],
+              ].map(([column, ...tasks]) => (
+                <div key={column}>
+                  <strong>{column}</strong>
+                  {tasks.map((task) => (
+                    <span key={task}>{task}</span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+function Finale() {
+  const section = useRef<HTMLElement>(null);
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: section,
+    offset: ["start end", "center center"],
+  });
+  const rise = useTransform(scrollYProgress, [0, 1], [136, 0]);
+  const flight = useTransform(scrollYProgress, [0, 1], ["-86%", "0%"]);
+  const altitude = useTransform(scrollYProgress, [0, 1], [110, 0]);
+  const starZoom = useTransform(scrollYProgress, [0, 1], [1.38, 1]);
+  return (
+    <section id="start" ref={section} className="cb-finale">
+      <motion.div className="cb-stars" aria-hidden style={reduced ? {} : { scale: starZoom }} />
+      <motion.div
+        className="cb-horizon"
+        aria-hidden
+        style={reduced ? {} : { y: rise }}
       />
-      <circle cx="12" cy="10" r="1.5" fill="#ffffff" />
-    </svg>
-  );
-}
-
-function PrimaryButton({
-  href,
-  children,
-  className = "",
-}: {
-  href: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-      <Link
-        href={href}
-        data-cursor-hover
-        className={`inline-flex items-center justify-center rounded-[50px] bg-[#4d49fc] px-6 py-3 text-base font-medium text-white transition-shadow duration-200 hover:shadow-[0_4px_24px_rgba(77,73,252,0.35)] ${className}`}
+      <motion.div className="cb-flight" aria-hidden style={reduced ? {} : { x: flight, y: altitude }}>
+        <svg viewBox="0 0 520 150" fill="none">
+          <path
+            d="M10 110C125 160 220 42 159 43C95 44 190 191 368 60"
+            stroke="url(#trail)"
+            strokeWidth="2"
+            strokeDasharray="6 7"
+            strokeLinecap="round"
+          />
+          <defs>
+            <linearGradient id="trail">
+              <stop stopColor="#b994ff" stopOpacity="0" />
+              <stop offset="1" stopColor="#f1eaff" />
+            </linearGradient>
+            <linearGradient id="wing" x2=".4" y2="1">
+              <stop stopColor="white" />
+              <stop offset="1" stopColor="#b7a4ff" />
+            </linearGradient>
+          </defs>
+          <g className="cb-plane">
+            <path d="M355 47 466 9 404 67Z" fill="#edeaff" />
+            <path d="M392 61 466 9 396 98Z" fill="#876bf4" />
+            <path d="M396 98 407 69 423 78Z" fill="#4836ac" />
+            <path d="M403 69 466 9 438 93Z" fill="url(#wing)" />
+            <path d="m355 47 111-38-28 84" stroke="white" strokeWidth="1.6" />
+          </g>
+        </svg>
+      </motion.div>
+      <motion.div
+        className="cb-invite"
+        initial={{ opacity: 0, y: 16 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
       >
-        {children}
-      </Link>
-    </motion.div>
-  );
-}
-
-function GhostButton({
-  href,
-  children,
-  className = "",
-}: {
-  href: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-      <Link
-        href={href}
-        data-cursor-hover
-        className={`inline-flex items-center justify-center rounded-lg border border-black px-[20px] py-2.5 text-base font-normal text-black transition-colors duration-200 hover:bg-black/[0.03] dark:border-white/20 dark:text-white dark:hover:bg-white/10 ${className}`}
-      >
-        {children}
-      </Link>
-    </motion.div>
-  );
-}
-
-function PillButton({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}>
-      <Link
-        href={href}
-        data-cursor-hover
-        className="inline-flex items-center justify-center rounded-[50px] bg-black px-6 py-2.5 text-base font-medium text-white shadow-[0_4px_20px_rgba(0,0,0,0.15)] transition-all duration-200 hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
-      >
-        {children}
-      </Link>
-    </motion.div>
+        <h2>
+          Give your ideas
+          <br />
+          <em>room to fly.</em>
+        </h2>
+        <p>Open a free board and invite your team.</p>
+        <Button asChild className="cb-launch">
+          <Link href="/signup">
+            Start drawing free <ArrowUpRight />
+          </Link>
+        </Button>
+      </motion.div>
+    </section>
   );
 }
 
 export function LandingPage() {
-  const heroRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
-  const heroOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
-  const heroScale = useTransform(scrollYProgress, [0, 0.8], [1, 0.95]);
-  const [darkMode, setDarkMode] = useState(true);
-  const [wipeTheme, setWipeTheme] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [open, setOpen] = useState(-1);
+  const demo = useRef<HTMLVideoElement>(null);
+  const [started, setStarted] = useState(false);
+  const { pauseForDemo } = useMusic();
+  const restoreMusic = useRef<(() => void) | undefined>(undefined);
+  const scroller = useRef<Lenis | null>(null);
+  const [videoError, setVideoError] = useState(false);
+  function resumeMusic() {
+    restoreMusic.current?.();
+    restoreMusic.current = undefined;
+  }
 
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
-    if ("scrollRestoration" in window.history) {
-      window.history.scrollRestoration = "manual";
-    }
+    const player = demo.current;
+    if (!player) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting && !document.fullscreenElement && !document.pictureInPictureElement) {
+        player.pause();
+      }
+    });
+    observer.observe(player);
+    return () => {
+      observer.disconnect();
+      resumeMusic();
+    };
   }, []);
 
-  const handleThemeToggle = () => {
-    setWipeTheme(true);
-    setTimeout(() => {
-      setDarkMode((prev) => !prev);
-    }, 350);
-    setTimeout(() => {
-      setWipeTheme(false);
-    }, 700);
-  };
-
+  function navigate(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    setMenu(false);
+    const hash = event.currentTarget.hash;
+    const target = document.getElementById(hash.slice(1));
+    if (!target || !scroller.current) return;
+    event.preventDefault();
+    window.history.replaceState(window.history.state, "", hash);
+    scroller.current.scrollTo(hash === "#top" ? 0 : target, {
+      duration: Math.min(1.35, 0.55 + Math.abs(target.getBoundingClientRect().top) / 4800),
+      easing: (t) => t < 0.5 ? 4 * t ** 3 : 1 - 4 * (1 - t) ** 3,
+    });
+  }
+  const hero = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: pageProgress } = useScroll();
+  const reduced = useReducedMotion();
+  const { scrollYProgress, scrollY } = useScroll({
+    target: hero,
+    offset: ["start start", "end start"],
+  });
+  useEffect(() => {
+    if (reduced) return;
+    const scroll = new Lenis({
+      autoRaf: true,
+      lerp: 0.115,
+      syncTouch: false,
+      stopInertiaOnNavigate: true,
+    });
+    scroller.current = scroll;
+    return () => {
+      scroller.current = null;
+      scroll.destroy();
+    };
+  }, [reduced]);
+  const progress = scrollYProgress;
+  const [compact, setCompact] = useState(false);
+  useMotionValueEvent(scrollY, "change", (v) => {
+    if (!compact && v > 68) setCompact(true);
+    else if (compact && v < 30) setCompact(false);
+  });
+  const drift = useTransform(progress, [0, 1], ["0%", "12%"]);
+  const zoom = useTransform(progress, [0, 1], [1, 1.26]);
+  const lift = useTransform(progress, [0, 0.68], [0, -64]);
+  const fade = useTransform(progress, [0, 0.24, 0.68], [1, 1, 0]);
+  const spread = useTransform(progress, [0, 0.68], [1, 1.48]);
   return (
-    <div
-      className={`landing-page min-h-screen overflow-x-hidden cursor-none transition-colors duration-300 ${
-        darkMode ? "dark bg-[#09090b] text-white" : "bg-white text-black"
-      } selection:bg-electric-indigo/20`}
-      style={{ fontFamily: "var(--font-figmasans)" }}
-    >
-      <CustomCursor />
-
-      {/* Theme transition linear bottom-to-top wipe overlay */}
-      <AnimatePresence>
-        {wipeTheme && (
-          <motion.div
-            initial={{ y: "100%" }}
-            animate={{ y: "0%" }}
-            exit={{ y: "-100%" }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed inset-0 z-99999 bg-electric-indigo pointer-events-none"
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Nav */}
-      <motion.header
-        initial={{ y: -60, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        className="fixed top-0 left-0 right-0 z-50 h-20 border-b border-black/[0.06] bg-white/85 backdrop-blur-md dark:border-white/10 dark:bg-[#09090b]/85"
-      >
-        <div className="relative mx-auto flex h-full max-w-[1200px] items-center justify-between px-6 lg:px-8">
-          <Link
-            href="/"
-            onClick={(e) => {
-              e.preventDefault();
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            className="flex items-center gap-2.5"
-            data-cursor-hover
+    <Experience>
+      <motion.div className="cb-progress" style={{ scaleX: pageProgress }} />
+      <header className={compact || menu ? "compact" : ""}>
+        <Brand onTop={navigate} />
+        <nav className={menu ? "is-open" : ""} id="landing-nav">
+          {links.map(([label, href]) => (
+            <a key={href} href={href} onClick={navigate}>
+              {label}
+            </a>
+          ))}
+        </nav>
+        <div className="cb-actions">
+          <Controls />
+          <Link href="/login">Log in</Link>
+          <Start small />
+          <TipButton
+            className="cb-toggle"
+            aria-label="Toggle navigation"
+            aria-expanded={menu}
+            aria-controls="landing-nav"
+            onClick={() => setMenu(!menu)}
           >
-            <LogoMark />
-            <span className="text-base font-medium tracking-tight">CoolBoard</span>
-          </Link>
-
-          <nav className="absolute left-1/2 -translate-x-1/2 hidden items-center gap-10 md:flex">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link}
-                href={`#${link.toLowerCase()}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  document.getElementById(link.toLowerCase())?.scrollIntoView({ behavior: "smooth" });
-                }}
-                data-cursor-hover
-                className="text-base font-normal text-black/80 transition-colors duration-200 hover:text-black dark:text-zinc-300 dark:hover:text-white"
-              >
-                {link}
-              </a>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-4">
-            <button
-              onClick={handleThemeToggle}
-              data-cursor-hover
-              className="flex size-9 items-center justify-center rounded-full border border-black/10 bg-black/[0.02] transition-colors hover:bg-black/[0.05] dark:border-white/20 dark:bg-white/5 dark:hover:bg-white/10"
-              title="Toggle theme"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="text-amber-400">
-                <circle cx="12" cy="12" r="5" fill="currentColor" />
-                <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            {menu ? <X /> : <Menu />}
+          </TipButton>
+        </div>
+      </header>
+      <div className="cb-hero" ref={hero}>
+        <motion.div className="cb-sky" style={reduced ? {} : { y: drift, scale: zoom }} />
+        <motion.section
+          className="cb-intro"
+          style={reduced ? {} : { opacity: fade, y: lift }}
+        >
+          <motion.div
+            className="cb-orbit"
+            style={reduced ? {} : { scale: spread }}
+          >
+            <Cursor />
+            <Mascot />
+          </motion.div>
+          <motion.h1
+            aria-label="Sketch it out. Together."
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <span>Sketch it out.</span>
+            <em>
+              Together.
+              <svg viewBox="0 0 370 28" fill="none" aria-hidden>
+                <motion.path
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ delay: 0.45, duration: 0.7 }}
+                  d="M5 22 Q165 -7 363 15 Q272 9 148 22"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                />
               </svg>
-            </button>
-            <Link
-              href="/login"
-              data-cursor-hover
-              className="hidden text-base text-black/80 transition-colors hover:text-black dark:text-zinc-300 dark:hover:text-white sm:block"
+            </em>
+          </motion.h1>
+          <motion.p
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.12 }}
+          >
+            Draw a flow, move sticky notes, and pin feedback
+            <br className="hidden sm:block" /> on one live whiteboard with your team.
+          </motion.p>
+          <motion.div
+            className="cb-buttons"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            <Start />
+          </motion.div>
+        </motion.section>
+      </div>
+      <section id="demo" className="cb-film" aria-label="CoolBoard product demo">
+        <motion.div
+          className="cb-player"
+          initial={reduced ? false : { y: 20, scale: 0.975 }}
+          whileInView={{ y: 0, scale: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.8, ease: [0.2, 0.75, 0.25, 1] }}
+        >
+          <video
+            ref={demo}
+            controls={started}
+            preload="none"
+            playsInline
+            poster="/coolboard-silk.webp"
+            aria-label="CoolBoard’s mascot switches to dark mode, arranges roadmap notes and sketches on the board."
+            src={demoUrl}
+            onPlay={() => {
+              setStarted(true);
+              restoreMusic.current ??= pauseForDemo();
+            }}
+            onPause={resumeMusic}
+            onEnded={() => {
+              resumeMusic();
+              setStarted(false);
+            }}
+            onError={() => {
+              resumeMusic();
+              setVideoError(true);
+            }}
+          />
+          {videoError ? (
+            <a className="cb-play" href={demoUrl}>
+              <span className="cb-play-badge">Open video</span>
+            </a>
+          ) : !started && (
+            <button
+              className="cb-play"
+              aria-label="Play CoolBoard demo, 19 seconds"
+              onClick={() => {
+                void demo.current?.play().catch((error) => {
+                  if (error.name !== "AbortError") setVideoError(true);
+                });
+              }}
             >
-              Log in
-            </Link>
-            <PillButton href="/signup">Get Started</PillButton>
+              <span className="cb-play-badge">
+                <Play fill="currentColor" size={17} />
+                <span>0:19</span>
+              </span>
+            </button>
+          )}
+        </motion.div>
+      </section>
+      <section id="canvas" className="cb-stage" aria-label="Try the canvas">
+        <h2>Try the <em>canvas.</em></h2>
+        <BoardMockup />
+      </section>
+      <div className="cb-ribbon" aria-hidden>
+        <div className="cb-marquee">
+          {[0, 1, 2, 3].map((n) => (
+            <div key={n}>
+              <span>
+                <PencilLine /> Draw
+              </span>
+              <span>
+                <StickyNote /> Sticky notes
+              </span>
+              <span>
+                <Spline /> Connect
+              </span>
+              <span>
+                <Shapes /> Shapes
+              </span>
+              <span>
+                <Type /> Text
+              </span>
+              <span>
+                <MessagesSquare /> Comment
+              </span>
+              <span>
+                <Frame /> Frame
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <section id="features" className="cb-section">
+        <h2>
+          Built for <em>teamwork.</em>
+        </h2>
+        <div className="cb-grid">
+          {features.map(([Icon, title, copy], i) => (
+            <motion.article
+              key={title}
+              initial={{ y: 24, opacity: 0 }}
+              whileInView={{ y: 0, opacity: 1 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.08 }}
+            >
+              <div aria-hidden className={"cb-mini mini-" + i}>
+                {i === 0 ? (
+                  <>
+                    <svg className="cb-sketch" viewBox="0 0 176 104" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+                      <path d="M12 85 Q29 71 57 24 L96 78 M77 49 104 13 Q123 43 158 83 M19 89 Q98 82 162 88" />
+                      <circle cx="34" cy="22" r="10" />
+                    </svg>
+                    <span>
+                      <MousePointer2 fill="currentColor" />
+                      Mia
+                    </span>
+                    <span>
+                      <MousePointer2 fill="currentColor" />
+                      Noah
+                    </span>
+                  </>
+                ) : i === 1 ? (
+                  <>
+                    <span><b>M</b>Try the violet one?</span>
+                    <span><b>N</b>Love it!</span>
+                  </>
+                ) : (
+                  <>
+                    {["Sketch 01", "Sketch 02", "Final"].map((name, step) => (
+                      <span key={name}>
+                        {name}
+                        <svg viewBox="0 0 80 38" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
+                          <path d="M4 34 26 8 46 33 M36 22 53 3 76 34" />
+                          {step > 0 && <circle cx="15" cy="8" r="5" />}
+                          {step > 1 && <path d="M4 35 Q38 31 76 35" />}
+                        </svg>
+                      </span>
+                    ))}
+                  </>
+                )}
+              </div>
+              <Icon />
+              <h3>{title}</h3>
+              <p>{copy}</p>
+            </motion.article>
+          ))}
+        </div>
+      </section>
+      <Examples />
+      <section id="faq" className="cb-section">
+        <h2>
+          Common <em>questions.</em>
+        </h2>
+        {questions.map(([q, a], i) => (
+          <div className="cb-question" key={q}>
+            <h3>
+              <button
+                aria-expanded={open === i}
+                onClick={() => setOpen(open === i ? -1 : i)}
+              >
+                {q}
+                <Plus />
+              </button>
+            </h3>
+            <AnimatePresence initial={false}>
+              {open === i && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.28 }}
+                >
+                  <p>{a}</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        ))}
+      </section>
+      <Finale />
+      <footer>
+        <div className="cb-footer-main">
+          <div>
+            <Brand onTop={navigate} />
+            <p>A shared canvas for visual thinking.</p>
+          </div>
+          <div>
+            <h3>Product</h3>
+            <a href="#demo" onClick={navigate}>Product demo</a>
+            <a href="#canvas" onClick={navigate}>Try the canvas</a>
+            <a href="#features" onClick={navigate}>Features</a>
+            <a href="#examples" onClick={navigate}>Board examples</a>
+          </div>
+          <div>
+            <h3>Workspace</h3>
+            <Link href="/login">Log in</Link>
+            <Link href="/signup">Create account</Link>
+            <Link href="/workspace">Open workspace</Link>
+          </div>
+          <div>
+            <h3>Resources</h3>
+            <a href="#faq" onClick={navigate}>Common questions</a>
+            <a href="#demo" onClick={navigate}>Watch the demo</a>
           </div>
         </div>
-      </motion.header>
-
-      {/* Main container */}
-      <div className="relative mx-auto max-w-[1200px] px-6 lg:px-8">
-        <main className="pt-28">
-          {/* Hero */}
-          <section
-            ref={heroRef}
-            className="relative flex min-h-[90vh] items-center justify-center overflow-hidden py-36 lg:py-44"
-          >
-            <HeroCollage />
-
-            <motion.div
-              style={{ opacity: heroOpacity, scale: heroScale }}
-              className="relative z-10 mx-auto flex w-full max-w-2xl items-center justify-center"
-            >
-              <motion.div
-                initial={{ opacity: 0, y: 32 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                className="relative mx-auto flex flex-col items-center justify-center w-full text-center py-14 px-6 sm:px-16 rounded-3xl bg-white/40 dark:bg-[#09090b]/40 backdrop-blur-2xl shadow-[0_30px_100px_rgba(0,0,0,0.12)] border-0"
-              >
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.2 }}
-                  className="mb-4 font-mono text-xs font-semibold tracking-[0.05em] text-[#4d49fc] dark:text-[#00b6ff]"
-                >
-                  infinite canvas · real-time · free to start
-                </motion.p>
-
-                <h1 className="text-[clamp(2.25rem,4.5vw,3.25rem)] font-light leading-[1.1] tracking-[-0.84px] text-black dark:text-white">
-                  Draw anything.
-                  <br />
-                  Together.
-                </h1>
-
-                <p className="mx-auto mt-6 max-w-md text-base sm:text-lg font-normal leading-[1.4] tracking-[-0.01em] text-zinc-700 dark:text-zinc-300">
-                  CoolBoard is the collaborative whiteboard for teams who think visually —
-                  sketch, brainstorm, and ship on one infinite canvas.
-                </p>
-
-                <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-                  <PrimaryButton href="/signup">Start drawing free</PrimaryButton>
-                  <GhostButton href="/login">See a demo</GhostButton>
-                </div>
-              </motion.div>
-            </motion.div>
-          </section>
-
-          {/* Tools marquee */}
-          <div className="my-12 overflow-hidden border-y border-black/[0.06] py-6 dark:border-white/10">
-            <motion.div
-              animate={{ x: ["0%", "-50%"] }}
-              transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
-              className="flex w-max gap-12"
-            >
-              {[...TOOLS, ...TOOLS].map((tool, i) => (
-                <span
-                  key={`${tool}-${i}`}
-                  className="whitespace-nowrap text-base font-normal text-[#595959] dark:text-zinc-400"
-                >
-                  {tool}
-                </span>
-              ))}
-            </motion.div>
-          </div>
-
-          {/* Product showcase */}
-          <section id="canvas" className="py-24 lg:py-32">
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-80px" }}
-              transition={{ duration: 0.6 }}
-            >
-              <h2 className="max-w-xl text-[clamp(2.25rem,4.5vw,3.5rem)] font-light leading-[1.1] tracking-[-0.84px]">
-                Your team&apos;s creative workspace
-              </h2>
-              <p className="mt-5 max-w-lg text-lg leading-[1.4] tracking-[-0.18px] text-[#595959] dark:text-zinc-400">
-                Pen, shapes, sticky notes, and live cursors — everything you need to think out loud, together.
-              </p>
-            </motion.div>
-
-            <div className="mt-16">
-              <BoardMockup />
-            </div>
-          </section>
-
-          {/* Features */}
-          <section id="features" className="py-24 lg:py-32">
-            <motion.h2
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="mb-16 text-[clamp(2.25rem,4.5vw,3.5rem)] font-light leading-[1.1] tracking-[-0.84px]"
-            >
-              Built for visual thinkers
-            </motion.h2>
-
-            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-              {FEATURES.map((feature, i) => (
-                <motion.div
-                  key={feature.title}
-                  initial={{ opacity: 0, y: 28 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-40px" }}
-                  transition={{ delay: i * 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                  whileHover={{ y: -6 }}
-                  data-cursor-hover
-                  className="group rounded-2xl border border-black/6 bg-white p-8 transition-shadow duration-300 hover:shadow-[rgba(0,0,0,0.06)_0px_16px_50px_0px] dark:border-white/10 dark:bg-[#18181b]"
-                >
-                  <span className="text-3xl">{feature.icon}</span>
-                  <h3 className="mt-5 text-xl font-medium leading-[1.35] tracking-[-0.24px]">
-                    {feature.title}
-                  </h3>
-                  <p className="mt-3 text-base leading-[1.45] tracking-[-0.11px] text-graphite dark:text-zinc-400">
-                    {feature.body}
-                  </p>
-                </motion.div>
-              ))}
-            </div>
-          </section>
-
-          {/* Community gallery */}
-          <section id="community" className="py-24 lg:py-32">
-            <motion.h2
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="mb-4 text-[clamp(2.25rem,4.5vw,3.5rem)] font-light leading-[1.1] tracking-[-0.84px]"
-            >
-              Boards from the community
-            </motion.h2>
-            <p className="mb-16 max-w-lg text-lg text-[#595959] dark:text-zinc-400">
-              See what teams are creating on CoolBoard — from sprint maps to architecture diagrams.
-            </p>
-
-            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-              {GALLERY.map((item, i) => (
-                <motion.div
-                  key={item.title}
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-30px" }}
-                  transition={{ delay: i * 0.07, duration: 0.5 }}
-                  whileHover={{ y: -6 }}
-                  data-cursor-hover
-                  className="group cursor-none overflow-hidden rounded-2xl border border-black/[0.06] bg-white dark:border-white/10 dark:bg-[#18181b]"
-                >
-                  <div
-                    className="flex h-48 items-center justify-center p-6 transition-transform duration-300 group-hover:scale-[1.02]"
-                    style={{ background: item.bg }}
-                  >
-                    {item.previewType === "wireframe" && (
-                      <div className="w-full space-y-2 rounded-xl bg-white/90 p-4 shadow-sm">
-                        <div className="flex items-center justify-between">
-                          <div className="h-3 w-16 rounded bg-[#4d49fc]" />
-                          <div className="size-3 rounded-full bg-black/20" />
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 pt-1">
-                          <div className="h-10 rounded bg-black/5" />
-                          <div className="h-10 rounded bg-black/5" />
-                        </div>
-                      </div>
-                    )}
-                    {item.previewType === "flow" && (
-                      <div className="flex items-center gap-2">
-                        <div className="rounded-lg bg-white/90 px-3 py-2 text-[10px] font-medium text-black shadow-sm">Cart</div>
-                        <span className="text-black/50 text-xs">→</span>
-                        <div className="rounded-lg bg-[#4d49fc] px-3 py-2 text-[10px] font-medium text-white shadow-sm">Pay</div>
-                        <span className="text-black/50 text-xs">→</span>
-                        <div className="rounded-lg bg-white/90 px-3 py-2 text-[10px] font-medium text-black shadow-sm">Done</div>
-                      </div>
-                    )}
-                    {item.previewType === "kanban" && (
-                      <div className="flex w-full gap-2">
-                        <div className="flex-1 rounded-lg bg-white/80 p-2 space-y-1">
-                          <div className="h-2 w-8 rounded bg-black/30" />
-                          <div className="h-6 rounded bg-black/10" />
-                        </div>
-                        <div className="flex-1 rounded-lg bg-white/80 p-2 space-y-1">
-                          <div className="h-2 w-8 rounded bg-[#4d49fc]/60" />
-                          <div className="h-6 rounded bg-[#4d49fc]/20" />
-                        </div>
-                      </div>
-                    )}
-                    {item.previewType === "arch" && (
-                      <div className="relative flex w-full items-center justify-between px-2">
-                        <div className="rounded-lg bg-white/90 p-2 text-[10px] font-medium text-black shadow-sm">Client</div>
-                        <div className="h-0.5 flex-1 bg-black/30 mx-1 relative">
-                          <div className="absolute -top-1.5 left-1/2 size-3 rounded-full bg-[#4d49fc]" />
-                        </div>
-                        <div className="rounded-lg bg-white/90 p-2 text-[10px] font-medium text-black shadow-sm">API</div>
-                      </div>
-                    )}
-                  </div>
-                  <div className="p-5">
-                    <h3 className="text-base font-medium tracking-[-0.24px]">{item.title}</h3>
-                    <p className="mt-1 text-xs text-[#595959] dark:text-zinc-400">{item.desc}</p>
-                    <div className="mt-3 flex items-center gap-2.5">
-                      <span className="flex size-7 items-center justify-center rounded-full bg-[#e2e2e2] text-xs font-medium text-black dark:bg-zinc-700 dark:text-white">
-                        {item.creator[0]}
-                      </span>
-                      <span className="text-sm text-[#595959] dark:text-zinc-400">{item.creator}</span>
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </section>
-
-          {/* CTA */}
-          <section id="cta" className="pb-28 lg:pb-36">
-            <motion.div
-              initial={{ opacity: 0, y: 32 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="rounded-2xl border border-black/[0.06] bg-white p-12 text-center shadow-[rgba(0,0,0,0.1)_0px_24px_70px_0px] dark:border-white/10 dark:bg-[#18181b] lg:p-20"
-            >
-              <h2 className="text-[clamp(2.25rem,4.5vw,3.5rem)] font-light leading-[1.1] tracking-[-0.84px]">
-                Make anything possible
-              </h2>
-              <p className="mx-auto mt-5 max-w-lg text-lg leading-[1.4] text-[#595959] dark:text-zinc-400">
-                Unlimited boards, real-time collaboration, and version history — no credit card required.
-              </p>
-              <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-                <PrimaryButton href="/signup">Create your workspace</PrimaryButton>
-                <Link
-                  href="/login"
-                  data-cursor-hover
-                  className="inline-flex items-center justify-center rounded-[50px] border border-black/20 px-6 py-3 text-base font-normal text-black transition-all duration-200 hover:bg-black hover:text-white dark:border-white/20 dark:text-white dark:hover:bg-white dark:hover:text-black"
-                >
-                  I already have an account
-                </Link>
-              </div>
-            </motion.div>
-          </section>
-        </main>
-      </div>
-
-      {/* Footer with whiteboard tools & resources only (no copyright line) */}
-      <footer className="border-t border-black/[0.06] dark:border-white/10">
-        <div className="mx-auto max-w-[1200px] px-6 py-16 lg:px-8">
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <LogoMark />
-                <span className="text-base font-medium tracking-tight">CoolBoard</span>
-              </div>
-              <p className="mt-4 text-sm text-[#595959] dark:text-zinc-400">
-                The real-time collaborative canvas for teams who think visually.
-              </p>
-            </div>
-            <div>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-black dark:text-white">Whiteboard Tools</h4>
-              <ul className="mt-4 space-y-3 text-sm text-[#595959] dark:text-zinc-400">
-                <li><span className="text-[#595959] dark:text-zinc-400">Infinite Canvas</span></li>
-                <li><span className="text-[#595959] dark:text-zinc-400">Real-Time Sync</span></li>
-                <li><span className="text-[#595959] dark:text-zinc-400">Sticky Notes & Cards</span></li>
-                <li><span className="text-[#595959] dark:text-zinc-400">Vector Pen & Shapes</span></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-black dark:text-white">Resources</h4>
-              <ul className="mt-4 space-y-3 text-sm text-[#595959] dark:text-zinc-400">
-                <li><span className="text-[#595959] dark:text-zinc-400">Community Gallery</span></li>
-                <li><span className="text-[#595959] dark:text-zinc-400">Keyboard Shortcuts</span></li>
-                <li><span className="text-[#595959] dark:text-zinc-400">Templates & Wireframes</span></li>
-              </ul>
-            </div>
-          </div>
+        <div className="cb-footer-base">
+          <span>© {new Date().getFullYear()} CoolBoard</span>
+          <a href="#top" onClick={navigate}>Back to top ↑</a>
         </div>
       </footer>
-    </div>
+    </Experience>
   );
 }

@@ -1,44 +1,41 @@
-"use client"
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
+import prisma from "@/lib/prisma";
+import { FirstWorkspace } from "./first-workspace";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { useSession } from "@/lib/auth-client";
+export default async function WorkspacePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) redirect("/login");
 
-export default function WorkspacePage() {
-  const router = useRouter();
-  const { data: session, isPending } = useSession();
+  const dashboard = (await searchParams).view === "dashboard";
+  const workspace = await prisma.workspace.findFirst({
+    where: {
+      OR: [
+        { ownerId: session.user.id },
+        { members: { some: { userId: session.user.id } } },
+      ],
+    },
+    orderBy: { updatedAt: "desc" },
+    select: {
+      slug: true,
+      boards: {
+        orderBy: { updatedAt: "desc" },
+        take: 1,
+        select: { id: true },
+      },
+    },
+  });
 
-  useEffect(() => {
-    if (isPending) return;
-    if (!session) { router.replace("/login"); return; }
+  if (!workspace) {
+    return <FirstWorkspace name={session.user.name} dashboard={dashboard} />;
+  }
 
-    fetch("/api/workspaces")
-      .then(r => r.json())
-      .then(async (workspaces) => {
-        if (!Array.isArray(workspaces)) { router.replace("/login"); return; }
-
-        const ws = workspaces[0] as { id: string; slug: string };
-
-        if (workspaces.length === 0) {
-          const res = await fetch("/api/workspaces", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: `${session.user.name}'s Workspace` }),
-          });
-          if (!res.ok) return;
-          const { workspaceSlug, boardId } = await res.json();
-          router.replace(`/workspace/${workspaceSlug}/board/${boardId}`);
-          return;
-        }
-
-        const boards = await fetch(`/api/workspaces/${ws.id}/boards`).then(r => r.json());
-        if (Array.isArray(boards) && boards.length > 0) {
-          router.replace(`/workspace/${ws.slug}/board/${boards[0].id}`);
-        } else {
-          router.replace(`/workspace/${ws.slug}`);
-        }
-      });
-  }, [session, isPending, router]);
-
-  return null;
+  const board = workspace.boards[0];
+  const target = dashboard || !board ? "dashboard" : `board/${board.id}`;
+  redirect(`/workspace/${workspace.slug}/${target}`);
 }

@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Keep the mobile workspace controls accessible during development.
+  devIndicators: false,
   experimental: {
     serverActions: {
       bodySizeLimit: "100mb",

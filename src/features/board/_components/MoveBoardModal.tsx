@@ -1,27 +1,21 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { FolderInput, Loader2, LayoutDashboard, Check } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Loader2 } from "lucide-react";
+import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
-type Workspace = {
-  id: string;
-  name: string;
-  slug: string;
-};
+import {
+  WorkspaceAvatar,
+  WorkspaceDialogHeader,
+} from "@/features/workspace/workspace-dialog";
+import { useWorkspace } from "@/features/workspace/workspace-context";
 
 interface MoveBoardModalProps {
   boardId: string | null;
+  boardTitle?: string;
   currentWorkspaceId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -30,33 +24,19 @@ interface MoveBoardModalProps {
 
 export function MoveBoardModal({
   boardId,
+  boardTitle,
   currentWorkspaceId,
   open,
   onOpenChange,
   onMoved,
 }: MoveBoardModalProps) {
   const router = useRouter();
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [targetWorkspaceId, setTargetWorkspaceId] = useState<string>("");
-  const [isLoadingWorkspaces, setIsLoadingWorkspaces] = useState(false);
+  const { workspaces } = useWorkspace();
+  const destinations = workspaces.filter((ws) => ws.id !== currentWorkspaceId);
+  const [choice, setChoice] = useState("");
+  const targetWorkspaceId =
+    destinations.find((ws) => ws.id === choice)?.id ?? destinations[0]?.id;
   const [isMoving, setIsMoving] = useState(false);
-
-  useEffect(() => {
-    if (open && boardId) {
-      setIsLoadingWorkspaces(true);
-      fetch("/api/workspaces").then((res) => res.json()).then((data) => {
-          if (Array.isArray(data)) {
-            const filtered = data.filter((w: Workspace) => w.id !== currentWorkspaceId);
-            setWorkspaces(filtered);
-            if (filtered.length > 0) {
-              setTargetWorkspaceId(filtered[0].id);
-            }
-          }
-        })
-        .catch(() => toast.error("Failed to load workspaces"))
-        .finally(() => setIsLoadingWorkspaces(false));
-    }
-  }, [open, boardId, currentWorkspaceId]);
 
   const handleMove = async () => {
     if (!boardId || !targetWorkspaceId) {
@@ -91,74 +71,72 @@ export function MoveBoardModal({
   if (!boardId) return null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-zinc-900 border border-zinc-800 text-zinc-100 rounded-2xl p-6 shadow-2xl z-[99999]">
-        <DialogHeader className="space-y-1.5">
-          <DialogTitle className="text-lg font-semibold text-zinc-100 flex items-center gap-2.5">
-            <FolderInput className="h-5 w-5 text-blue-500" />
-            Move Board
-          </DialogTitle>
-          <DialogDescription className="text-sm text-zinc-400">
-            Select a destination workspace to move this board. All shapes and history will be preserved.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="py-4 space-y-3">
-          <label className="text-sm font-medium text-zinc-300 block">Target Workspace</label>
-          {isLoadingWorkspaces ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
-            </div>
-          ) : workspaces.length === 0 ? (
-            <div className="py-8 text-center bg-zinc-950 border border-zinc-800/80 rounded-xl">
-              <p className="text-sm text-zinc-400">No other workspaces available.</p>
-              <p className="text-xs text-zinc-500 mt-1">Create another workspace first to move boards.</p>
-            </div>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!isMoving) onOpenChange(next);
+      }}
+    >
+      <DialogContent
+        className="ws-manage max-h-[88dvh] overflow-y-auto sm:max-w-[440px]"
+        showCloseButton={!isMoving}
+      >
+        <WorkspaceDialogHeader title="Move board" />
+        <fieldset className="min-w-0" disabled={isMoving}>
+          <legend
+            className="mb-2 w-full truncate font-medium"
+            title={boardTitle}
+          >
+            Destination for {boardTitle || "this board"}
+          </legend>
+          {destinations.length === 0 ? (
+            <p className="rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">
+              Create or join another workspace to move this board.
+            </p>
           ) : (
-            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-              {workspaces.map((ws) => {
-                const isSelected = targetWorkspaceId === ws.id;
-                return (
-                  <div
-                    key={ws.id}
-                    onClick={() => setTargetWorkspaceId(ws.id)}
-                    className={`flex items-center justify-between p-3.5 rounded-xl border transition-all cursor-pointer ${
-                      isSelected
-                        ? "bg-blue-600/15 border-blue-500 text-white shadow-sm"
-                        : "bg-zinc-950 border-zinc-800/80 text-zinc-300 hover:border-zinc-700 hover:text-zinc-100"
-                    }`}
+            <div className="max-h-60 space-y-2 overflow-y-auto p-1">
+              {destinations.map((ws) => (
+                <label key={ws.id} className="ws-destination">
+                  <WorkspaceAvatar
+                    photo={ws.icon}
+                    initials={ws.name.slice(0, 1).toUpperCase()}
+                  />
+                  <span
+                    className="min-w-0 flex-1 truncate font-medium"
+                    title={ws.name}
                   >
-                    <div className="flex items-center gap-3">
-                      <div className={`flex items-center justify-center size-8 rounded-lg ${isSelected ? "bg-blue-600 text-white" : "bg-zinc-900 text-zinc-400"}`}>
-                        <LayoutDashboard className="size-4" />
-                      </div>
-                      <span className="text-sm font-medium">{ws.name}</span>
-                    </div>
-                    {isSelected && <Check className="size-4 text-blue-500" />}
-                  </div>
-                );
-              })}
+                    {ws.name}
+                  </span>
+                  <input
+                    type="radio"
+                    name="destination"
+                    className="size-4 shrink-0 accent-violet-600 dark:accent-violet-400"
+                    checked={targetWorkspaceId === ws.id}
+                    onChange={() => setChoice(ws.id)}
+                  />
+                </label>
+              ))}
             </div>
           )}
-        </div>
-
-        <DialogFooter className="flex gap-2 sm:justify-end pt-2">
+        </fieldset>
+        <DialogFooter>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
+            disabled={isMoving}
             onClick={() => onOpenChange(false)}
-            className="text-sm text-zinc-400 hover:text-white hover:bg-zinc-800 px-4 py-2"
+            className="h-10 rounded-xl px-4"
           >
             Cancel
           </Button>
           <Button
             type="button"
-            disabled={isMoving || workspaces.length === 0 || !targetWorkspaceId}
+            disabled={isMoving || !targetWorkspaceId}
             onClick={handleMove}
-            className="bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-5 py-2 rounded-xl transition-all disabled:opacity-50 flex items-center gap-2 shadow-sm"
+            className="ws-create ws-submit"
           >
-            {isMoving && <Loader2 className="h-4 w-4 animate-spin" />}
-            <span>Move Board</span>
+            {isMoving && <Loader2 className="motion-safe:animate-spin" />}
+            {isMoving ? "Moving..." : "Move board"}
           </Button>
         </DialogFooter>
       </DialogContent>

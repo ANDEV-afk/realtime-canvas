@@ -1,8 +1,17 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useEditor } from "tldraw";
-import { Copy, Check, Share2, Globe, Lock, Download, Sun, Moon } from "lucide-react";
+import {
+  Copy,
+  Check,
+  Share2,
+  Globe,
+  Lock,
+  Download,
+  Sun,
+  Moon,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   Popover,
@@ -17,11 +26,17 @@ interface ShareModalProps {
   isOwner?: boolean;
 }
 
-export function ShareModal({ boardId, initialAccessMode = "editor", isOwner = false }: ShareModalProps) {
+export function ShareModal({
+  boardId,
+  initialAccessMode = "editor",
+  isOwner = false,
+}: ShareModalProps) {
   const editor = useEditor();
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"invite" | "export">("invite");
-  const [accessMode, setAccessMode] = useState<"editor" | "viewer">(initialAccessMode);
+  const [accessMode, setAccessMode] = useState<"editor" | "viewer">(
+    initialAccessMode,
+  );
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -29,10 +44,6 @@ export function ShareModal({ boardId, initialAccessMode = "editor", isOwner = fa
   const [format, setFormat] = useState<"png" | "svg">("png");
   const [darkMode, setDarkMode] = useState(true);
   const [background, setBackground] = useState(true);
-
-  useEffect(() => {
-    setAccessMode(initialAccessMode);
-  }, [initialAccessMode]);
 
   const handleAccessChange = async (newMode: "editor" | "viewer") => {
     setLoading(true);
@@ -102,7 +113,10 @@ export function ShareModal({ boardId, initialAccessMode = "editor", isOwner = fa
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button className="rounded-full bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs h-8 px-4 shadow-sm flex items-center gap-2 cursor-pointer">
+        <Button
+          aria-label="Share"
+          className="studio-share rounded-full bg-violet-600 hover:bg-violet-500 text-white font-medium text-xs h-8 px-4 shadow-sm flex items-center gap-2 cursor-pointer"
+        >
           <Share2 className="h-3.5 w-3.5" />
           <span>Share</span>
         </Button>
@@ -110,14 +124,14 @@ export function ShareModal({ boardId, initialAccessMode = "editor", isOwner = fa
 
       <PopoverContent
         align="end"
-        className="w-80 p-4 z-[99999] bg-background/95 backdrop-blur-md border border-border/60 shadow-2xl rounded-2xl text-foreground space-y-4"
+        className="w-80 max-w-[calc(100vw-20px)] max-h-[80dvh] overflow-auto p-4 z-[99999] bg-background/95 backdrop-blur-md border border-border/60 shadow-2xl rounded-2xl text-foreground space-y-4"
         sideOffset={12}
       >
         {/* Navigation Header Tabs */}
         <div className="grid grid-cols-2 p-1 bg-muted/60 rounded-xl gap-1">
           <button
             onClick={() => setActiveTab("invite")}
-            className={`py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+            className={`py-1.5 text-[13px] font-medium rounded-lg transition-all cursor-pointer ${
               activeTab === "invite"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -127,7 +141,7 @@ export function ShareModal({ boardId, initialAccessMode = "editor", isOwner = fa
           </button>
           <button
             onClick={() => setActiveTab("export")}
-            className={`py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+            className={`py-1.5 text-[13px] font-medium rounded-lg transition-all cursor-pointer ${
               activeTab === "export"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -146,7 +160,7 @@ export function ShareModal({ boardId, initialAccessMode = "editor", isOwner = fa
                   <Globe className="h-3.5 w-3.5" />
                   <span>Visitor Access Mode</span>
                 </label>
-                
+
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -154,15 +168,17 @@ export function ShareModal({ boardId, initialAccessMode = "editor", isOwner = fa
                     onClick={() => handleAccessChange("editor")}
                     className={`flex flex-col items-start p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       accessMode === "editor"
-                        ? "bg-blue-500/10 border-blue-500 text-foreground shadow-sm"
+                        ? "bg-violet-500/10 border-violet-500 text-foreground shadow-sm"
                         : "bg-muted/30 border-border/50 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
                     }`}
                   >
-                    <div className="flex items-center gap-1.5 font-semibold text-xs text-foreground mb-0.5">
-                      <Globe className="h-3.5 w-3.5 text-blue-500" />
+                    <div className="flex items-center gap-1.5 font-medium text-[13px] text-foreground mb-0.5">
+                      <Globe className="h-3.5 w-3.5 text-violet-500" />
                       <span>Editor</span>
                     </div>
-                    <span className="text-[10px] text-muted-foreground">Can edit canvas</span>
+                    <span className="text-xs text-muted-foreground">
+                      Can edit canvas
+                    </span>
                   </button>
 
                   <button
@@ -175,11 +191,13 @@ export function ShareModal({ boardId, initialAccessMode = "editor", isOwner = fa
                         : "bg-muted/30 border-border/50 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
                     }`}
                   >
-                    <div className="flex items-center gap-1.5 font-semibold text-xs text-foreground mb-0.5">
+                    <div className="flex items-center gap-1.5 font-medium text-[13px] text-foreground mb-0.5">
                       <Lock className="h-3.5 w-3.5 text-amber-500" />
                       <span>Viewer</span>
                     </div>
-                    <span className="text-[10px] text-muted-foreground">Read-only mode</span>
+                    <span className="text-xs text-muted-foreground">
+                      Read-only mode
+                    </span>
                   </button>
                 </div>
               </div>
@@ -188,9 +206,13 @@ export function ShareModal({ boardId, initialAccessMode = "editor", isOwner = fa
             <div className="space-y-2 pt-1">
               <Button
                 onClick={handleCopyLink}
-                className="w-full h-9 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+                className="w-full h-9 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-medium text-[13px] transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
               >
-                {copied ? <Check className="h-3.5 w-3.5 text-green-300" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? (
+                  <Check className="h-3.5 w-3.5 text-green-300" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
                 <span>{copied ? "Link Copied!" : "Copy Link"}</span>
               </Button>
             </div>
@@ -199,7 +221,7 @@ export function ShareModal({ boardId, initialAccessMode = "editor", isOwner = fa
 
         {/* TAB 2: EXPORT */}
         {activeTab === "export" && (
-          <div className="space-y-3 text-xs">
+          <div className="space-y-3 text-[13px]">
             {/* Format Toggle */}
             <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/30 border border-border/40">
               <span className="text-muted-foreground font-medium">Format</span>
@@ -208,9 +230,9 @@ export function ShareModal({ boardId, initialAccessMode = "editor", isOwner = fa
                   <button
                     key={fmt}
                     onClick={() => setFormat(fmt)}
-                    className={`px-3 py-1 text-[11px] font-semibold rounded-md uppercase transition-all cursor-pointer ${
+                    className={`px-3 py-1 text-xs font-medium rounded-md uppercase transition-all cursor-pointer ${
                       format === fmt
-                        ? "bg-blue-600 text-white shadow-sm"
+                        ? "bg-violet-600 text-white shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
@@ -226,9 +248,9 @@ export function ShareModal({ boardId, initialAccessMode = "editor", isOwner = fa
               <div className="flex bg-background border border-border/50 rounded-lg p-0.5 gap-1">
                 <button
                   onClick={() => setDarkMode(true)}
-                  className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer ${
+                  className={`flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${
                     darkMode
-                      ? "bg-blue-600 text-white shadow-sm"
+                      ? "bg-violet-600 text-white shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -237,9 +259,9 @@ export function ShareModal({ boardId, initialAccessMode = "editor", isOwner = fa
                 </button>
                 <button
                   onClick={() => setDarkMode(false)}
-                  className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer ${
+                  className={`flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${
                     !darkMode
-                      ? "bg-blue-600 text-white shadow-sm"
+                      ? "bg-violet-600 text-white shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -251,19 +273,21 @@ export function ShareModal({ boardId, initialAccessMode = "editor", isOwner = fa
 
             {/* Background Checkbox */}
             <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/30 border border-border/40">
-              <span className="text-muted-foreground font-medium">Canvas Background</span>
+              <span className="text-muted-foreground font-medium">
+                Canvas Background
+              </span>
               <input
                 type="checkbox"
                 checked={background}
                 onChange={(e) => setBackground(e.target.checked)}
-                className="h-4 w-4 rounded accent-blue-600 cursor-pointer"
+                className="h-4 w-4 rounded accent-violet-600 cursor-pointer"
               />
             </div>
 
             {/* Download Button */}
             <Button
               onClick={handleExport}
-              className="w-full mt-1 h-9 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+              className="w-full mt-1 h-9 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-medium text-[13px] transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Export {format.toUpperCase()}</span>

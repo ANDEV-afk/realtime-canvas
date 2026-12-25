@@ -2,7 +2,16 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useEditor } from "tldraw";
-import { History, Save, RotateCcw, Clock, Loader2, Search, Sparkles, AlertTriangle } from "lucide-react";
+import {
+  History,
+  Save,
+  RotateCcw,
+  Clock,
+  Loader2,
+  Search,
+  Sparkles,
+  AlertTriangle,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -44,8 +53,18 @@ interface VersionHistoryModalProps {
 }
 
 // Custom Helper component to automatically resolve S3 keys to valid presigned view URLs
-function UserAvatar({ image, name, className }: { image?: string | null; name?: string | null; className?: string }) {
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(image || null);
+function UserAvatar({
+  image,
+  name,
+  className,
+}: {
+  image?: string | null;
+  name?: string | null;
+  className?: string;
+}) {
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(
+    image && /^(https?:|data:|blob:)/.test(image) ? image : null,
+  );
 
   const authorName = name || "Unknown User";
   const initials = authorName
@@ -56,16 +75,7 @@ function UserAvatar({ image, name, className }: { image?: string | null; name?: 
     .toUpperCase();
 
   useEffect(() => {
-    // Whenever image prop changes, sync immediately
-    setAvatarUrl(image || null);
-
-    if (!image) return;
-
-    if (image.startsWith("http") || image.startsWith("data:") || image.startsWith("blob:")) {
-      setAvatarUrl(image);
-      return;
-    }
-
+    if (!image || /^(https?:|data:|blob:)/.test(image)) return;
     let isMounted = true;
     const cleanKey = image.startsWith("/") ? image.slice(1) : image;
 
@@ -86,53 +96,61 @@ function UserAvatar({ image, name, className }: { image?: string | null; name?: 
   return (
     <Avatar className={className}>
       {avatarUrl ? (
-        <AvatarImage src={avatarUrl} alt={authorName} onError={() => setAvatarUrl(null)} />
+        <AvatarImage
+          src={avatarUrl}
+          alt={authorName}
+          onError={() => setAvatarUrl(null)}
+        />
       ) : null}
-      <AvatarFallback className="rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 font-semibold text-xs">
+      <AvatarFallback className="rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400 font-semibold text-xs">
         {initials}
       </AvatarFallback>
     </Avatar>
   );
 }
 
-export function VersionHistoryModal({ boardId, isOwner }: VersionHistoryModalProps) {
+export function VersionHistoryModal({
+  boardId,
+  isOwner,
+}: VersionHistoryModalProps) {
   const editor = useEditor();
   const [open, setOpen] = useState(false);
   const [versions, setVersions] = useState<Version[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [restoringVersion, setRestoringVersion] = useState<Version | null>(null);
+  const [restoringVersion, setRestoringVersion] = useState<Version | null>(
+    null,
+  );
   const [isRestoring, setIsRestoring] = useState(false);
 
   // Fetch Version History List
   // Fetch Version History List
-    const fetchVersions = async () => {
-      setLoading(true);
-      try {
-        // Timestamp + no-store tabhi direct fresh user data laaye ga
-        const res = await fetch(`/api/boards/${boardId}/versions?t=${Date.now()}`, {
+  const fetchVersions = async () => {
+    setLoading(true);
+    try {
+      // Timestamp + no-store tabhi direct fresh user data laaye ga
+      const res = await fetch(
+        `/api/boards/${boardId}/versions?t=${Date.now()}`,
+        {
           cache: "no-store",
           headers: {
-            "Pragma": "no-cache",
+            Pragma: "no-cache",
           },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setVersions(data);
-        } else {
-          toast.error("Failed to fetch versions");
-        }
-      } catch {
-        toast.error("Something went wrong while fetching versions");
-      } finally {
-        setLoading(false);
+        },
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setVersions(data);
+      } else {
+        toast.error("Failed to fetch versions");
       }
-    };
-
-  useEffect(() => {
-    if (open) fetchVersions();
-  }, [open]);
+    } catch {
+      toast.error("Something went wrong while fetching versions");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Filtered versions based on search query
   const filteredVersions = useMemo(() => {
@@ -142,7 +160,7 @@ export function VersionHistoryModal({ boardId, isOwner }: VersionHistoryModalPro
       (v) =>
         `version${v.version}`.includes(q) ||
         v.createdBy?.name?.toLowerCase().includes(q) ||
-        new Date(v.createdAt).toLocaleString().toLowerCase().includes(q)
+        new Date(v.createdAt).toLocaleString().toLowerCase().includes(q),
     );
   }, [versions, searchQuery]);
 
@@ -180,13 +198,18 @@ export function VersionHistoryModal({ boardId, isOwner }: VersionHistoryModalPro
 
     setIsRestoring(true);
     try {
-      const res = await fetch(`/api/boards/${boardId}/versions/${restoringVersion.id}`, {
-        method: "POST",
-      });
+      const res = await fetch(
+        `/api/boards/${boardId}/versions/${restoringVersion.id}`,
+        {
+          method: "POST",
+        },
+      );
 
       if (!res.ok) throw new Error();
 
-      toast.success(`Successfully restored Version ${restoringVersion.version}! Reloading canvas...`);
+      toast.success(
+        `Successfully restored Version ${restoringVersion.version}! Reloading canvas...`,
+      );
       setOpen(false);
       setRestoringVersion(null);
 
@@ -199,15 +222,22 @@ export function VersionHistoryModal({ boardId, isOwner }: VersionHistoryModalPro
 
   return (
     <>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (next) void fetchVersions();
+        }}
+      >
         <DialogTrigger asChild>
           <Button
             variant="ghost"
             size="sm"
             className="h-8 px-2.5 rounded-full text-foreground hover:bg-accent flex items-center gap-1.5 cursor-pointer text-xs font-medium border border-border/40 shadow-xs"
+            aria-label="Version history"
             title="Version History"
           >
-            <History className="h-3.5 w-3.5 text-blue-500" />
+            <History className="h-3.5 w-3.5 text-violet-500" />
             <span className="hidden sm:inline">Versions</span>
           </Button>
         </DialogTrigger>
@@ -216,18 +246,25 @@ export function VersionHistoryModal({ boardId, isOwner }: VersionHistoryModalPro
           {/* Header */}
           <div className="p-5 pb-3 border-b bg-muted/20 flex items-start justify-between">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-500 border border-blue-500/20">
+              <div className="p-2.5 rounded-xl bg-violet-500/10 text-violet-500 border border-violet-500/20">
                 <Clock className="h-5 w-5" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <DialogTitle className="text-lg font-bold tracking-tight">Version History</DialogTitle>
-                  <Badge variant="secondary" className="px-2 py-0.5 text-xs rounded-full font-semibold">
-                    {versions.length} {versions.length === 1 ? "checkpoint" : "checkpoints"}
+                  <DialogTitle className="text-[21px] font-semibold tracking-[-0.04em]">
+                    Version History
+                  </DialogTitle>
+                  <Badge
+                    variant="secondary"
+                    className="px-2 py-0.5 text-xs rounded-full font-medium"
+                  >
+                    {versions.length}{" "}
+                    {versions.length === 1 ? "checkpoint" : "checkpoints"}
                   </Badge>
                 </div>
                 <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                  Explore checkpoints, save manual snapshots, or restore previous versions.
+                  Explore checkpoints, save manual snapshots, or restore
+                  previous versions.
                 </DialogDescription>
               </div>
             </div>
@@ -240,7 +277,7 @@ export function VersionHistoryModal({ boardId, isOwner }: VersionHistoryModalPro
                 <Button
                   onClick={handleSaveVersion}
                   disabled={saving}
-                  className="w-full sm:w-auto h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium gap-2 shadow-sm cursor-pointer transition-all active:scale-95"
+                  className="w-full sm:w-auto h-10 px-4 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium gap-2 shadow-sm cursor-pointer transition-all active:scale-95"
                 >
                   {saving ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -258,7 +295,7 @@ export function VersionHistoryModal({ boardId, isOwner }: VersionHistoryModalPro
                     placeholder="Search versions..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-9 h-9 text-xs rounded-xl bg-muted/40 border-border/65 focus-visible:ring-1 focus-visible:ring-blue-500"
+                    className="pl-9 h-9 text-xs rounded-xl bg-muted/40 border-border/65 focus-visible:ring-1 focus-visible:ring-violet-500"
                   />
                 </div>
               )}
@@ -268,15 +305,17 @@ export function VersionHistoryModal({ boardId, isOwner }: VersionHistoryModalPro
             <div className="max-h-[380px] overflow-y-auto space-y-2.5 pr-1">
               {loading ? (
                 <div className="flex flex-col items-center justify-center py-12 text-sm text-muted-foreground gap-3">
-                  <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
+                  <Loader2 className="h-6 w-6 animate-spin text-violet-500" />
                   <p>Loading version checkpoints...</p>
                 </div>
               ) : filteredVersions.length === 0 ? (
                 <div className="text-center py-12 px-4 border border-dashed border-border/80 rounded-2xl bg-muted/10 space-y-2">
-                  <div className="w-10 h-10 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center mx-auto">
+                  <div className="w-10 h-10 rounded-full bg-violet-500/10 text-violet-500 flex items-center justify-center mx-auto">
                     <Sparkles className="h-5 w-5" />
                   </div>
-                  <h4 className="text-sm font-semibold text-foreground">No versions found</h4>
+                  <h4 className="text-sm font-semibold text-foreground">
+                    No versions found
+                  </h4>
                   <p className="text-xs text-muted-foreground max-w-xs mx-auto">
                     {searchQuery
                       ? "No checkpoints match your search query."
@@ -295,6 +334,7 @@ export function VersionHistoryModal({ boardId, isOwner }: VersionHistoryModalPro
                     >
                       <div className="flex items-center gap-3">
                         <UserAvatar
+                          key={v.createdBy?.image}
                           image={v.createdBy?.image}
                           name={v.createdBy?.name}
                           className="h-9 w-9 rounded-xl border border-border/50"
@@ -302,11 +342,11 @@ export function VersionHistoryModal({ boardId, isOwner }: VersionHistoryModalPro
 
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-bold text-foreground">
+                            <span className="text-sm font-medium text-foreground">
                               Version {v.version}
                             </span>
                             {isLatest && (
-                              <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[10px] px-2 py-0 h-4 font-semibold">
+                              <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-xs px-2 py-0 h-5 font-medium">
                                 Latest
                               </Badge>
                             )}
@@ -317,7 +357,10 @@ export function VersionHistoryModal({ boardId, isOwner }: VersionHistoryModalPro
                             <span>•</span>
                             <span>
                               {new Date(v.createdAt).toLocaleDateString()} at{" "}
-                              {new Date(v.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                              {new Date(v.createdAt).toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
                             </span>
                           </div>
                         </div>
@@ -328,7 +371,7 @@ export function VersionHistoryModal({ boardId, isOwner }: VersionHistoryModalPro
                           size="sm"
                           variant="outline"
                           onClick={() => setRestoringVersion(v)}
-                          className="h-8 text-xs px-3 rounded-lg gap-1.5 border-border/80 hover:bg-blue-600 hover:text-white hover:border-blue-600 transition-all cursor-pointer font-medium shadow-2xs"
+                          className="h-8 text-xs px-3 rounded-lg gap-1.5 border-border/80 hover:bg-violet-600 hover:text-white hover:border-violet-600 transition-all cursor-pointer font-medium shadow-2xs"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
                           Restore
@@ -344,7 +387,10 @@ export function VersionHistoryModal({ boardId, isOwner }: VersionHistoryModalPro
       </Dialog>
 
       {/* Restore Confirmation Dialog */}
-      <AlertDialog open={!!restoringVersion} onOpenChange={(open) => !open && setRestoringVersion(null)}>
+      <AlertDialog
+        open={!!restoringVersion}
+        onOpenChange={(open) => !open && setRestoringVersion(null)}
+      >
         <AlertDialogContent className="max-w-md rounded-2xl border border-border/80 bg-background/95 backdrop-blur-md p-6 shadow-2xl z-[999999]">
           <AlertDialogHeader className="space-y-3 text-left">
             {/* Warning Badge Icon */}
@@ -353,24 +399,31 @@ export function VersionHistoryModal({ boardId, isOwner }: VersionHistoryModalPro
             </div>
 
             <div className="space-y-1.5">
-              <AlertDialogTitle className="text-lg font-bold tracking-tight text-foreground">
+              <AlertDialogTitle className="text-[21px] font-semibold tracking-[-0.04em] text-foreground">
                 Restore Version {restoringVersion?.version}?
               </AlertDialogTitle>
               <AlertDialogDescription className="text-xs text-muted-foreground leading-relaxed">
-                This will overwrite your current canvas with the snapshot saved on{" "}
+                This will overwrite your current canvas with the snapshot saved
+                on{" "}
                 <span className="font-semibold text-foreground">
                   {restoringVersion &&
-                    new Date(restoringVersion.createdAt).toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}{" "}
+                    new Date(restoringVersion.createdAt).toLocaleDateString(
+                      "en-US",
+                      {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      },
+                    )}{" "}
                   at{" "}
                   {restoringVersion &&
-                    new Date(restoringVersion.createdAt).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
+                    new Date(restoringVersion.createdAt).toLocaleTimeString(
+                      [],
+                      {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      },
+                    )}
                 </span>
                 . Any unsaved changes on the current canvas will be replaced.
               </AlertDialogDescription>
@@ -390,9 +443,11 @@ export function VersionHistoryModal({ boardId, isOwner }: VersionHistoryModalPro
                 e.preventDefault();
                 confirmRestoreVersion();
               }}
-              className="rounded-xl h-9 text-xs font-semibold px-4 bg-amber-500 hover:bg-amber-400 text-black dark:text-black gap-2 shadow-sm transition-all cursor-pointer m-0"
+              className="rounded-xl h-9 text-xs font-medium px-4 bg-amber-500 hover:bg-amber-400 text-black dark:text-black gap-2 shadow-sm transition-all cursor-pointer m-0"
             >
-              {isRestoring && <Loader2 className="h-3.5 w-3.5 animate-spin text-black" />}
+              {isRestoring && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-black" />
+              )}
               {isRestoring ? "Restoring..." : "Yes, Restore Version"}
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useThreads } from "@liveblocks/react/suspense";
+import { createPortal } from "react-dom";
 import { useState } from "react";
 import { useEditor, useValue } from "tldraw";
 import { PlaceThreadButton } from "./PlaceThreadButton";
@@ -21,7 +22,13 @@ import { CheckCircle2, Eye } from "lucide-react";
 // change hone par re-render EXACTLY tabhi hota hai jab naya camera
 // transform actually paint ho chuka ho. Ye jitter poori tarah khatam
 // kar deta hai, aur code bhi chhota ho jaata hai (no manual listeners).
-export function CommentsCanvas({ isCommentMode }: { isCommentMode?: boolean }) {
+export function CommentsCanvas({
+  isCommentMode,
+  controls,
+}: {
+  isCommentMode?: boolean;
+  controls: HTMLDivElement | null;
+}) {
   const editor = useEditor();
   const { threads } = useThreads();
 
@@ -33,7 +40,9 @@ export function CommentsCanvas({ isCommentMode }: { isCommentMode?: boolean }) {
   const [showResolved, setShowResolved] = useState(false);
 
   // Filter threads based on resolve state
-  const visibleThreads = (threads ?? []).filter((thread) => showResolved || !thread.resolved);
+  const visibleThreads = (threads ?? []).filter(
+    (thread) => showResolved || !thread.resolved,
+  );
 
   const resolvedCount = (threads ?? []).filter((t) => t.resolved).length;
 
@@ -52,27 +61,39 @@ export function CommentsCanvas({ isCommentMode }: { isCommentMode?: boolean }) {
       <CommentsSyncGuard />
 
       {/* Visual Control: Resolved Comments Toggle Button */}
-      {resolvedCount > 0 && (
-        <div style={{ position: "fixed", top: 12, right: 446, zIndex: 10000, pointerEvents: "auto" }}>
-          <button
-            onClick={() => setShowResolved((prev) => !prev)}
-            title={showResolved ? "Hide Resolved Comments" : "Show Resolved Comments"}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-zinc-900/90 text-zinc-200 border border-zinc-700/60 shadow-md hover:bg-zinc-800 transition-all backdrop-blur-sm"
-          >
-            {showResolved ? (
-              <>
-                <Eye className="w-3.5 h-3.5 text-zinc-400" />
-                <span>Hide Resolved ({resolvedCount})</span>
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Show Resolved ({resolvedCount})</span>
-              </>
-            )}
-          </button>
-        </div>
-      )}
+      {resolvedCount > 0 &&
+        controls &&
+        createPortal(
+          <div>
+            <button
+              onClick={() => setShowResolved((prev) => !prev)}
+              title={
+                showResolved
+                  ? "Hide Resolved Comments"
+                  : "Show Resolved Comments"
+              }
+              aria-pressed={showResolved}
+              aria-label={"Resolved comments (" + resolvedCount + ")"}
+            >
+              {showResolved ? (
+                <>
+                  <Eye className="w-3.5 h-3.5 text-zinc-400" />
+                  <span className="sr-only">
+                    Hide Resolved ({resolvedCount})
+                  </span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <span className="sr-only">
+                    Show Resolved ({resolvedCount})
+                  </span>
+                </>
+              )}
+            </button>
+          </div>,
+          controls,
+        )}
 
       {/* Canvas Comment Pins Layer */}
       <div style={{ pointerEvents: "auto" }}>
@@ -83,7 +104,7 @@ export function CommentsCanvas({ isCommentMode }: { isCommentMode?: boolean }) {
 
       {/* Comment Placement Controls */}
       <div style={{ pointerEvents: "auto" }}>
-        <PlaceThreadButton isPlacing={isCommentMode} />
+        <PlaceThreadButton controls={controls} isPlacing={isCommentMode} />
       </div>
     </div>
   );

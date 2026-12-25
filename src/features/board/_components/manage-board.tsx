@@ -1,14 +1,12 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth-client";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -17,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { WorkspaceAvatar, WorkspaceDialogHeader } from "@/features/workspace/workspace-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -54,6 +52,7 @@ export default function ManageBoard({ workspace, onWorkspaceUpdate }: ManageBoar
   const [activeTab, setActiveTab] = useState("members");
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadFailed,setLoadFailed]=useState(false);
   const [copied, setCopied] = useState(false);
   const [memberToRemove, setMemberToRemove] = useState<Member | null>(null);
   const [memberToTransfer, setMemberToTransfer] = useState<Member | null>(null);
@@ -63,43 +62,40 @@ export default function ManageBoard({ workspace, onWorkspaceUpdate }: ManageBoar
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  const isOwner = workspace && session && members.some(
+  const isOwner = !loading && !loadFailed && workspace && session && members.some(
   (m) => m.user.id === session.user.id && m.role === "OWNER");
-
-  useEffect(() => {
-    setWorkspaceName(workspace?.name || "");
-  }, [workspace?.name]);
 
   const fetchMembers = useCallback(async () => {
     if (!workspace) return;
+    setLoadFailed(false);
     setLoading(true);
     try {
       const res = await fetch(`/api/workspaces/${workspace.id}/members`);
-      if (res.ok) {
-        const data = await res.json();
-        setMembers(data);
-      }
+      if (!res.ok)throw new Error();
+      setMembers(await res.json());
     } catch {
-      toast.error("Failed to load members");
+      setLoadFailed(true);
     }
     setLoading(false);
   }, [workspace]);
 
-  useEffect(() => {
-    if (open && workspace) {
-      fetchMembers();
+  function changeOpen(next:boolean){
+    if(next){
+      setWorkspaceName(workspace?.name??"");
+      setActiveTab("members");
+      setCopied(false);
+      void fetchMembers();
     }
-  }, [open, workspace, fetchMembers]);
+    setOpen(next);
+  }
 
   // FIX: Direct Fixed Invite Code Link
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const inviteLink = workspace?.inviteCode
-  ? `${origin}/invite/${workspace.inviteCode}`
-  : `${origin}/workspace/${workspace?.slug}/invite`;
+  const inviteLink = `${origin}/invite/${workspace?.inviteCode}`;
 
   const handleCopyInviteLink = async () => {
     if (!workspace) return;
-    await navigator.clipboard.writeText(inviteLink);
+    try{await navigator.clipboard.writeText(inviteLink);}catch{toast.error("Could not copy the invite link");return;}
     setCopied(true);
     toast.success("Invite link copied to clipboard");
     setTimeout(() => setCopied(false), 2000);
@@ -206,17 +202,15 @@ export default function ManageBoard({ workspace, onWorkspaceUpdate }: ManageBoar
     <>
       <SidebarMenu className="mt-2 px-2">
         <SidebarMenuItem>
-          <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog open={open} onOpenChange={changeOpen}>
             <DialogTrigger asChild>
-              <SidebarMenuButton className="flex items-center justify-center cursor-pointer font-semibold text-left rounded-full leading-tight font-medium">
+              <SidebarMenuButton disabled={!workspace} className="ws-manage-trigger">
                 <Settings />
-                Manage
+                Manage workspace
               </SidebarMenuButton>
             </DialogTrigger>
-            <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Manage Workspace</DialogTitle>
-              </DialogHeader>
+            <DialogContent className="ws-manage sm:max-w-[520px] max-h-[88dvh] overflow-y-auto">
+              <WorkspaceDialogHeader title="Manage workspace" />
 
               <Tabs value={activeTab} onValueChange={setActiveTab}>
                 <TabsList className="w-full">
@@ -235,7 +229,7 @@ export default function ManageBoard({ workspace, onWorkspaceUpdate }: ManageBoar
                       <Label className="text-xs font-semibold text-muted-foreground">Invite teammates</Label>
                       <Button 
                         onClick={handleCopyInviteLink} 
-                        className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium flex items-center justify-center gap-2 py-2.5 rounded-lg border-none shadow-none"
+                        disabled={!workspace?.inviteCode} className="w-full bg-violet-600 hover:bg-violet-500 text-white font-medium flex items-center justify-center gap-2 py-2.5 rounded-lg border-none shadow-none"
                       >
                         {copied ? (
                           <>
@@ -244,7 +238,7 @@ export default function ManageBoard({ workspace, onWorkspaceUpdate }: ManageBoar
                           </>
                         ) : (
                           <>
-                            <span>Copy Invite link</span>
+                            <span>Copy invite link</span>
                             <Copy className="h-4 w-4" />
                           </>
                         )}
@@ -253,7 +247,7 @@ export default function ManageBoard({ workspace, onWorkspaceUpdate }: ManageBoar
 
                   <div className="space-y-3 pt-2">
                     <Label>Members ({members.length})</Label>
-                    {loading ? (
+                    {loadFailed ? <div className="flex items-center justify-between text-sm" role="alert">Members unavailable<Button variant="outline" size="sm" onClick={fetchMembers}>Retry</Button></div> : loading ? (
                       <div className="text-sm text-muted-foreground flex items-center gap-2">
                         <Loader2 className="h-4 w-4 animate-spin" />
                         Loading members...
@@ -263,22 +257,21 @@ export default function ManageBoard({ workspace, onWorkspaceUpdate }: ManageBoar
                         {members.map((member) => (
                           <div
                             key={member.id}
-                            className="flex items-center justify-between p-2 rounded-lg border"
+                            className="ws-member"
                           >
-                            <div className="flex items-center gap-3">
-                              <Avatar size="sm">
-                                <AvatarFallback>
-                                  {getInitials(member.user.name)}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div className="flex flex-col">
-                                <span className="text-sm font-medium">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <WorkspaceAvatar
+                                photo={member.user.image || (member.user.id === session?.user.id ? session.user.image : null)}
+                                initials={getInitials(member.user.name)}
+                              />
+                              <div className="flex min-w-0 flex-col">
+                                <span className="truncate text-sm font-medium">
                                   {member.user.name}
                                   {member.user.id === session?.user.id && (
                                     <span className="text-muted-foreground ml-1">(You)</span>
                                   )}
                                 </span>
-                                <span className="text-xs text-muted-foreground">
+                                <span title={member.user.email} className="truncate text-xs text-muted-foreground">
                                   {member.user.email}
                                 </span>
                               </div>
@@ -341,8 +334,8 @@ export default function ManageBoard({ workspace, onWorkspaceUpdate }: ManageBoar
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Slug</Label>
-                    <Input value={workspace?.slug || ""} disabled />
+                    <Label htmlFor="manage-address">Workspace address</Label>
+                    <Input id="manage-address" value={"/workspace/"+(workspace?.slug || "")} readOnly />
                   </div>
 
                   {isOwner && (

@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,7 +19,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { authClient, useSession } from "@/lib/auth-client";
 import { toast } from "sonner";
-import { Upload, Camera, Loader2 } from "lucide-react";
+import { Upload, Camera, Settings2, Trash2 } from "lucide-react";
+import { getPhotoUrl, isDirectlyUsableUrl } from "@/lib/photo-url";
 import Image from "next/image";
 import { calculateFileHash } from "@/lib/crypto";
 
@@ -27,122 +28,58 @@ interface WorkspaceSettingsFormProps {
   workspace: { id: string; name: string; slug: string; icon: string | null };
 }
 
-// FIX: ek icon value teen tarah ki ho sakti hai -
-//  1. data:/blob: (local preview) - directly usable
-//  2. http(s) URL jo S3 nahi hai (public/CDN) - directly usable
-//  3. raw S3 key (ya S3 URL) - NEEDS presigned URL fetch, kabhi bhi
-//     directly <Image src> mein mat daalo, warna broken/blank flash
-//     hota hai jab tak presigned fetch resolve na ho.
-function isDirectlyUsableUrl(url: string): boolean {
-  if (url.startsWith("data:") || url.startsWith("blob:")) return true;
-  if (url.startsWith("http://") || url.startsWith("https://")) {
-    return !url.includes("amazonaws.com") && !url.includes("s3");
-  }
-  return false;
-}
-
-export function WorkspaceSettingsForm({ workspace }: WorkspaceSettingsFormProps) {
+export function WorkspaceSettingsForm({
+  workspace,
+}: WorkspaceSettingsFormProps) {
   const router = useRouter();
   const { data: session } = useSession();
   const [name, setName] = useState(workspace.name);
-  const [icon, setIcon] = useState(workspace.icon);
+  const [icon, setIcon] = useState(
+    workspace.icon || session?.user?.image || null,
+  );
 
   const initialIcon = workspace.icon || session?.user?.image || null;
 
   // FIX: displayUrl sirf tab set hoti hai jab woh directly usable ho.
   // Raw S3 key ko yahan kabhi mat daalo - blink isi se hota tha.
   const [displayUrl, setDisplayUrl] = useState<string | null>(
-    initialIcon && isDirectlyUsableUrl(initialIcon) ? initialIcon : null
+    initialIcon && isDirectlyUsableUrl(initialIcon) ? initialIcon : null,
   );
 
   // FIX: naya loading state - jab tak presigned URL resolve nahi hota,
   // spinner dikhao (blank box ya broken image ki jagah). Ye isUploading
   // se alag hai - ye "existing icon load ho raha hai" ke liye hai.
   const [isResolvingIcon, setIsResolvingIcon] = useState<boolean>(
-    !!initialIcon && !isDirectlyUsableUrl(initialIcon)
+    !!initialIcon && !isDirectlyUsableUrl(initialIcon),
   );
 
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [imageError, setImageError] = useState(false);
-
-  // Helper function to resolve presigned S3 view URL
-  const resolveImageUrl = useCallback(async (rawIcon: string | null) => {
-    if (!rawIcon) {
-      setDisplayUrl(null);
-      setIsResolvingIcon(false);
-      return;
-    }
-
-    // FIX: agar already directly usable hai (local preview / public URL),
-    // turant set karo - koi resolving zaroori nahi.
-    if (isDirectlyUsableUrl(rawIcon)) {
-      setDisplayUrl(rawIcon);
-      setIsResolvingIcon(false);
-      return;
-    }
-
-    // Yahan se aage rawIcon ek S3 key/URL hai jo bina presign ke load
-    // nahi hogi - is dauraan displayUrl ko CHHEDO mat (raw key set mat
-    // karo), bas resolving flag on rakho taaki UI spinner dikhaye.
-    setIsResolvingIcon(true);
-
-    let key = rawIcon;
-    if (rawIcon.startsWith("http://") || rawIcon.startsWith("https://")) {
-      try {
-        const urlObj = new URL(rawIcon);
-        key = urlObj.pathname.startsWith("/")? urlObj.pathname.slice(1) : urlObj.pathname;
-      } catch {
-        key = rawIcon;
-      }
-    }
-
-    try {
-      const res = await fetch(
-        `/api/upload/presigned/get?key=${encodeURIComponent(key)}`
-      );
-      if (res.ok) {
-        const data = await res.json();
-        if (data.url) {
-          setDisplayUrl(data.url);
-          setImageError(false);
-          setIsResolvingIcon(false);
-          return;
-        }
-      }
-    } catch (err) {
-      console.error("Error resolving presigned image URL:", err);
-    }
-
-    // FIX: fallback mein raw (unusable) key ko src mat banao - null
-    // rakho taaki initials fallback saaf se dikhe, broken image nahi.
-    setDisplayUrl(null);
-    setIsResolvingIcon(false);
-  }, []);
-
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   useEffect(() => {
-    setName(workspace.name);
-    const currentIcon = workspace.icon || session?.user?.image || null;
-    setIcon(currentIcon);
-    setImageError(false);
+    if (displayUrl?.startsWith("blob:")) {
+      return () => URL.revokeObjectURL(displayUrl);
+    }
+  }, [displayUrl]);
 
-    if (!currentIcon) {
-      setDisplayUrl(null);
-      setIsResolvingIcon(false);
+  // Never render a private object key as an image URL.
+  useEffect(() => {
+    if (
+      !isResolvingIcon ||
+      isUploading ||
+      !initialIcon ||
+      isDirectlyUsableUrl(initialIcon) ||
+      initialIcon !== icon
+    )
       return;
-    }
-
-    // FIX: sirf directly-usable URLs turant set karo. S3 keys ke liye
-    // resolveImageUrl ko hi displayUrl set karne do (spinner dikhega
-    // is dauraan, blink nahi).
-    if (isDirectlyUsableUrl(currentIcon)) {
-      setDisplayUrl(currentIcon);
+    const controller = new AbortController();
+    void getPhotoUrl(initialIcon, controller.signal).then((url) => {
+      if (controller.signal.aborted) return;
+      setDisplayUrl(url);
       setIsResolvingIcon(false);
-    } else {
-      setIsResolvingIcon(true);
-      resolveImageUrl(currentIcon);
-    }
-  }, [workspace, session, resolveImageUrl]);
+    });
+    return () => controller.abort();
+  }, [initialIcon, icon, isUploading, isResolvingIcon]);
 
   const userName = session?.user?.name || workspace.name;
   const initials = userName
@@ -170,14 +107,13 @@ export function WorkspaceSettingsForm({ workspace }: WorkspaceSettingsFormProps)
     setIsResolvingIcon(false);
 
     setIsUploading(true);
-    setImageError(false);
 
     try {
       // 🎯 Step 1: Client side SHA-256 Hash generate karo
       const fileHash = await calculateFileHash(file);
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("fileHash", fileHash);//Step 2: Hash backend API route ko bhej do
+      formData.append("fileHash", fileHash); //Step 2: Hash backend API route ko bhej do
 
       const res = await fetch("/api/upload/file", {
         method: "POST",
@@ -189,31 +125,32 @@ export function WorkspaceSettingsForm({ workspace }: WorkspaceSettingsFormProps)
       const data = await res.json();
       const savedKeyOrUrl = data.key || data.url;
 
-      if (savedKeyOrUrl) {
-        setIcon(savedKeyOrUrl);
-
-        await resolveImageUrl(savedKeyOrUrl);
-
-        await fetch(`/api/workspaces/${workspace.id}`, {
+      if (!savedKeyOrUrl) throw new Error("Missing photo URL");
+      {
+        const saved = await fetch(`/api/workspaces/${workspace.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name, icon: savedKeyOrUrl }),
         });
+        if (!saved.ok) throw new Error("Failed to save workspace photo");
+        setIcon(savedKeyOrUrl);
 
         await authClient
           .updateUser({ image: savedKeyOrUrl })
           .catch((err) =>
-            console.warn("Failed to update user account image:", err)
+            console.warn("Failed to update user account image:", err),
           );
 
-        toast.success(data.isDuplicate
+        toast.success(
+          data.isDuplicate
             ? "Reused existing image"
-            : "Profile photo updated successfully across your account and workspace"
+            : "Profile photo updated successfully across your account and workspace",
         );
         window.dispatchEvent(new Event("workspaces-changed"));
         router.refresh();
       }
     } catch (err) {
+      setDisplayUrl(await getPhotoUrl(icon));
       console.error("Profile photo upload error:", err);
       toast.error("Failed to upload profile photo");
     } finally {
@@ -248,30 +185,32 @@ export function WorkspaceSettingsForm({ workspace }: WorkspaceSettingsFormProps)
   };
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={handleSubmit} className="space-y-6">
+    <div className="studio-profile">
+      <form onSubmit={handleSubmit} className="studio-card space-y-5">
+        <h2>
+          <Settings2 size={19} /> General
+        </h2>
         <div className="space-y-3">
-          <Label className="text-sm font-medium">Workspace Profile Photo</Label>
-          <div className="flex items-center gap-6">
-            <div className="h-32 w-32 rounded-2xl overflow-hidden bg-zinc-900 border-2 border-border/60 shadow-lg flex items-center justify-center relative group">
-              {isUploading || isResolvingIcon ? (
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-              ) : displayUrl && !imageError ? (
+          <Label className="text-sm font-medium">Profile photo</Label>
+          <div className="flex items-center gap-4">
+            <div
+              className="studio-profile-photo size-20 shrink-0 rounded-2xl overflow-hidden grid place-items-center relative group"
+              aria-busy={isUploading || isResolvingIcon || (!!displayUrl && loadedUrl !== displayUrl)}
+            >
+              <span aria-hidden="true" className="text-xl font-semibold">{initials}</span>
+              {displayUrl && (
                 <Image
+                  key={displayUrl}
                   src={displayUrl}
                   alt={userName}
                   fill
                   unoptimized
                   priority
-                  className="h-full w-full object-cover"
-                  onError={() => setImageError(true)}
+                  className="object-cover motion-safe:transition-opacity"
+                  style={{ opacity: loadedUrl === displayUrl ? 1 : 0 }}
+                  onLoad={() => setLoadedUrl(displayUrl)}
+                  onError={() => setDisplayUrl(null)}
                 />
-              ) : (
-                <div className="flex flex-col items-center justify-center text-primary gap-1">
-                  <span className="text-3xl font-extrabold tracking-wider">
-                    {initials}
-                  </span>
-                </div>
               )}
               <label
                 htmlFor="workspace-icon-upload"
@@ -285,21 +224,21 @@ export function WorkspaceSettingsForm({ workspace }: WorkspaceSettingsFormProps)
               <input
                 type="file"
                 id="workspace-icon-upload"
-                className="hidden"
+                className="peer sr-only"
                 accept="image/*"
                 onChange={handleIconUpload}
                 disabled={isUploading}
               />
               <Label
                 htmlFor="workspace-icon-upload"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer transition-all shadow-sm"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl peer-focus-visible:ring-2 studio-upload text-xs font-semibold cursor-pointer transition-all shadow-sm"
               >
                 <Upload className="h-4 w-4" />
-                {isUploading ? "Uploading..." : "Upload profile photo"}
+                {isUploading ? "Uploading..." : "Upload photo"}
               </Label>
               <p className="text-xs text-muted-foreground">
-                Square image, PNG or JPG up to 100MB. Stored securely.Updates your
-                account profile across the project.
+                Use a square PNG or JPG up to 100 MB. This also updates your
+                account photo.
               </p>
             </div>
           </div>
@@ -317,19 +256,23 @@ export function WorkspaceSettingsForm({ workspace }: WorkspaceSettingsFormProps)
         </div>
 
         <div className="space-y-2">
-          <Label>Slug</Label>
-          <Input value={workspace.slug} disabled />
+          <Label htmlFor="slug">Workspace address</Label>
+          <Input id="slug" value={"/workspace/" + workspace.slug} readOnly />
         </div>
 
-        <Button type="submit" disabled={isSaving}>
+        <Button
+          className="studio-save"
+          type="submit"
+          disabled={isSaving || isUploading || !name.trim()}
+        >
           {isSaving ? "Saving..." : "Save changes"}
         </Button>
       </form>
 
-      <Separator />
-
-      <div className="space-y-2">
-        <h2 className="text-lg font-medium text-destructive">Danger zone</h2>
+      <section className="studio-card studio-delete">
+        <h2>
+          <Trash2 size={17} /> Delete workspace
+        </h2>
         <p className="text-sm text-muted-foreground">
           Deleting this workspace will permanently remove all boards and data.
         </p>
@@ -352,7 +295,8 @@ export function WorkspaceSettingsForm({ workspace }: WorkspaceSettingsFormProps)
                   const res = await fetch(`/api/workspaces/${workspace.id}`, {
                     method: "DELETE",
                   });
-                  if (res.ok) {
+                  if (!res.ok) toast.error("Unable to delete workspace");
+                  else {
                     window.dispatchEvent(new Event("workspaces-changed"));
                     router.push("/workspace");
                   }
@@ -364,7 +308,7 @@ export function WorkspaceSettingsForm({ workspace }: WorkspaceSettingsFormProps)
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </div>
+      </section>
     </div>
   );
 }

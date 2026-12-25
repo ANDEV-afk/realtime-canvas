@@ -1,0 +1,9 @@
+/* Keep native high-contrast selection colors when forced colors are active. */
+@media (forced-colors: none) {
+  :root::selection,
+  :root body *::selection {
+    background-color: #d8caff;
+    color: #241345;
+    text-shadow: none;
+  }
+}

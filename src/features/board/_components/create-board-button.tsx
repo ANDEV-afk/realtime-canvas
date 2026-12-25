@@ -1,56 +1,62 @@
-"use client"
+"use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
-import { SidebarMenuButton } from "@/components/ui/sidebar";
+import { Loader2, Plus } from "lucide-react";
+import { useWorkspace } from "@/features/workspace/workspace-context";
+import { WorkspaceDialogHeader } from "@/features/workspace/workspace-dialog";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
+  DialogClose,
+  DialogFooter,
   DialogTrigger,
 } from "@/components/ui/dialog";
 
 interface CreateBoardButtonProps {
   workspaceSlug: string;
+  prominent?: boolean;
   onCreated?: () => void;
 }
 
-export function CreateBoardButton({ workspaceSlug, onCreated }: CreateBoardButtonProps) {
+export function CreateBoardButton({
+  workspaceSlug,
+  onCreated,
+  prominent = false,
+}: CreateBoardButtonProps) {
   const router = useRouter();
+  const { workspace } = useWorkspace();
+  const inputId = useId();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleCreate = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (loading || workspace?.slug !== workspaceSlug) return;
     setLoading(true);
-    
+
     const formData = new FormData(e.currentTarget);
     const title = formData.get("title") as string;
 
     try {
-      const wsRes = await fetch("/api/workspaces");
-      if (!wsRes.ok) return;
-      const workspaces = await wsRes.json();
-      const workspace = workspaces.find((w: { slug: string }) => w.slug === workspaceSlug);
-      if (!workspace) return;
-
       const res = await fetch(`/api/workspaces/${workspace.id}/boards`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title }),
       });
-      
+
       if (res.ok) {
         const board = await res.json();
         setOpen(false);
         onCreated?.();
         router.push(`/workspace/${workspaceSlug}/board/${board.id}`);
-      }
+      } else toast.error("Could not create board");
+    } catch {
+      toast.error("Could not create board");
     } finally {
       setLoading(false);
     }
@@ -59,23 +65,38 @@ export function CreateBoardButton({ workspaceSlug, onCreated }: CreateBoardButto
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <SidebarMenuButton className="bg-sidebar-primary/10 text-sidebar-primary hover:bg-sidebar-primary/20 data-[active=true]:bg-sidebar-primary/20 font-medium">
+        <button
+          type="button"
+          disabled={workspace?.slug !== workspaceSlug}
+          className={prominent ? "ws-create ws-primary" : "ws-create"}
+        >
           <Plus className="size-4" />
           <span>Create board</span>
-        </SidebarMenuButton>
+        </button>
       </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Create board</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleCreate} className="space-y-4">
+      <DialogContent className="ws-manage max-h-[88dvh] overflow-y-auto sm:max-w-[440px]">
+        <WorkspaceDialogHeader title="Create board" />
+        <form onSubmit={handleCreate} className="min-w-0 space-y-6" aria-busy={loading}>
           <div className="space-y-2">
-            <Label htmlFor="board-title">Board name</Label>
-            <Input id="board-title" name="title" placeholder="Untitled" autoFocus />
+            <Label htmlFor={inputId}>Board name</Label>
+            <Input
+              id={inputId}
+              className="h-11 rounded-xl px-3 focus-visible:border-violet-500 focus-visible:ring-violet-500/15"
+              name="title"
+              placeholder="Untitled"
+              disabled={loading}
+              autoFocus
+            />
           </div>
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Creating..." : "Create"}
-          </Button>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline" disabled={loading} className="h-10 rounded-xl px-4">Cancel</Button>
+            </DialogClose>
+            <Button type="submit" className="ws-create ws-submit" disabled={loading}>
+              {loading ? <Loader2 className="motion-safe:animate-spin" /> : <Plus />}
+              {loading ? "Creating…" : "Create board"}
+            </Button>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

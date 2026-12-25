@@ -3,8 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AuthShell, GoogleIcon } from "@/components/auth/auth-shell";
-import { AUTH_REDIRECT_PATH, signInWithGoogle, signUp } from "@/lib/auth-client";
+import {
+  AuthShell,
+  GoogleIcon,
+  PasswordInput,
+} from "@/components/auth/auth-shell";
+import {
+  AUTH_REDIRECT_PATH,
+  signInWithGoogle,
+  signUp,
+} from "@/lib/auth-client";
 import { SignUpInput, signUpSchema } from "@/lib/validations/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,7 +43,10 @@ export default function SignUpPage() {
         return;
       }
 
-      const searchParams = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+      const searchParams =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search)
+          : null;
       const redirectTo = searchParams?.get("redirect") || AUTH_REDIRECT_PATH;
 
       const data: SignUpInput = parsedData.data;
@@ -65,7 +76,10 @@ export default function SignUpPage() {
     setError(null);
 
     try {
-      const searchParams = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+      const searchParams =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search)
+          : null;
       const redirectTo = searchParams?.get("redirect") || AUTH_REDIRECT_PATH;
 
       const res = await signInWithGoogle(redirectTo);
@@ -82,19 +96,16 @@ export default function SignUpPage() {
   return (
     <AuthShell
       title="Create account"
-      description="Start drawing and collaborating for free"
+      description="Start your first board for free."
       footer={
         <>
-          Already have an account?{" "}
-          <Link href="/login" className="ml-1 font-medium text-white underline underline-offset-4 hover:opacity-75">
-            Log in
-          </Link>
+          Already have an account? <Link href="/login">Log in</Link>
         </>
       }
     >
       <form className="grid gap-4" onSubmit={handleSubmit}>
         <div className="grid gap-2">
-          <Label htmlFor="name" className="text-sm font-normal text-zinc-300">Full name</Label>
+          <Label htmlFor="name">Full name</Label>
           <Input
             id="name"
             name="name"
@@ -102,11 +113,10 @@ export default function SignUpPage() {
             placeholder="John Doe"
             autoComplete="name"
             required
-            className="rounded-lg border-white/20 bg-[#18181b] px-3.5 py-2.5 text-base text-white placeholder:text-zinc-500 focus:border-[#4d49fc] focus:ring-1 focus:ring-[#4d49fc]"
           />
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="email" className="text-sm font-normal text-zinc-300">Email address</Label>
+          <Label htmlFor="email">Email address</Label>
           <Input
             id="email"
             name="email"
@@ -114,21 +124,11 @@ export default function SignUpPage() {
             placeholder="name@example.com"
             autoComplete="email"
             required
-            className="rounded-lg border-white/20 bg-[#18181b] px-3.5 py-2.5 text-base text-white placeholder:text-zinc-500 focus:border-[#4d49fc] focus:ring-1 focus:ring-[#4d49fc]"
           />
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="password" className="text-sm font-normal text-zinc-300">Password</Label>
-          <Input
-            id="password"
-            name="password"
-            type="password"
-            minLength={8}
-            autoComplete="new-password"
-            required
-            className="rounded-lg border-white/20 bg-[#18181b] px-3.5 py-2.5 text-base text-white placeholder:text-zinc-500 focus:border-[#4d49fc] focus:ring-1 focus:ring-[#4d49fc]"
-          />
-          <p className="text-xs text-zinc-400">Must be at least 8 characters</p>
+          <Label htmlFor="password">Password</Label>
+          <PasswordInput signup />
         </div>
 
         {error && (
@@ -140,24 +140,20 @@ export default function SignUpPage() {
         <Button
           type="submit"
           disabled={loading || googleLoading}
-          className="mt-2 h-11 w-full rounded-[50px] bg-[#4d49fc] text-base font-medium text-white transition-shadow hover:bg-[#4d49fc]/90 hover:shadow-[0_4px_24px_rgba(77,73,252,0.35)]"
+          className="cb-submit"
         >
           {loading ? "Creating account..." : "Create account"}
         </Button>
       </form>
 
-      <div className="flex items-center gap-3 text-xs uppercase text-zinc-500">
-        <div className="h-px flex-1 bg-white/10" />
-        <span>Or continue with</span>
-        <div className="h-px flex-1 bg-white/10" />
-      </div>
+      <div className="cb-or">or</div>
 
       <Button
         type="button"
         variant="outline"
         onClick={handleGoogleSignUp}
         disabled={loading || googleLoading}
-        className="h-11 w-full rounded-[50px] border border-white/20 bg-transparent text-base font-normal text-white transition-all duration-200 hover:bg-white hover:text-black hover:border-white"
+        className="cb-google"
       >
         <GoogleIcon />
         {googleLoading ? "Redirecting..." : "Continue with Google"}

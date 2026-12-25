@@ -1,8 +1,8 @@
-"use client"
-
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { useSession } from "@/lib/auth-client";
+"use client";
+import Link from "next/link";
+import { LayoutGrid, PanelLeftClose } from "lucide-react";
+import { useWorkspace } from "@/features/workspace/workspace-context";
+import { useSidebar } from "@/components/ui/sidebar";
 import {
   Sidebar,
   SidebarContent,
@@ -19,88 +19,101 @@ import { SidebarUser } from "./sidebar-user";
 import { Separator } from "@/components/ui/separator";
 import ManageBoard from "@/features/board/_components/manage-board";
 
-interface AppSidebarProps {
+export function AppSidebar({
+  currentSlug,
+  dashboard,
+}: {
   currentSlug: string;
-}
-
-type Workspace = { id: string; name: string; slug: string };
-type Board = { id: string; title: string; updatedAt: string; createdBy: { name: string } | null };
-
-export function AppSidebar({ currentSlug }: AppSidebarProps) {
-  const router = useRouter();
-  const { data: session, isPending } = useSession();
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [boards, setBoards] = useState<Board[]>([]);
-  const [refreshKey, setRefreshKey] = useState(0);
-
-  const refreshBoards = () => setRefreshKey(k => k + 1);
-
-  useEffect(() => {
-    const handler = () => setRefreshKey(k => k + 1);
-    window.addEventListener("workspaces-changed", handler);
-    return () => window.removeEventListener("workspaces-changed", handler);
-  }, []);
-
-  useEffect(() => {
-    if (isPending) return;
-    if (!session) { router.replace("/login"); return; }
-
-    fetch("/api/workspaces")
-      .then(r => r.json())
-      .then(data => {
-        if (!Array.isArray(data)) return;
-        setWorkspaces(data);
-        const current = data.find((w: Workspace) => w.slug === currentSlug);
-        if (current) {
-          fetch(`/api/workspaces/${current.id}/boards`)
-            .then(r2 => r2.json())
-            .then(b => setBoards(Array.isArray(b) ? b : []));
-        }
-      });
-  }, [session, isPending, currentSlug, router, refreshKey]);
-
-  if (isPending) {
+  dashboard: boolean;
+}) {
+  const {
+    workspaces,
+    workspace,
+    user,
+    boards,
+    refresh,
+    updateWorkspace,
+    error,
+  } = useWorkspace();
+  const { setOpenMobile } = useSidebar();
+  if (!user)
     return (
       <Sidebar>
-        <SidebarContent className="p-4 space-y-4">
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-6 w-3/4" />
-          <Skeleton className="h-6 w-1/2" />
-          <Skeleton className="h-6 w-2/3" />
+        <SidebarContent className="p-4">
+          <Skeleton className="h-12" />
+          <Skeleton className="h-8" />
         </SidebarContent>
       </Sidebar>
     );
-  }
-
-  if (!session) return null;
-
-  const currentWorkspace = workspaces.find((w) => w.slug === currentSlug) || null;
-
-  const handleWorkspaceUpdate = (updated: Workspace) => {
-    setWorkspaces((prev) =>
-      prev.map((w) => (w.id === updated.id ? updated : w))
-    );
-  };
-
   return (
     <Sidebar>
-      <SidebarHeader>
+      <SidebarHeader className="ws-head">
+        <div className="ws-brand-row">
+          <Link href="/" className="ws-wordmark">
+            <svg width="24" height="26" viewBox="0 0 34 36" aria-hidden>
+              <path
+                d="M3 32 16 3Q17 1 18 3L31 32 17 24Z"
+                fill="#7355ff"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+              <circle cx="17" cy="16" r="3" fill="white" />
+            </svg>
+            CoolBoard
+          </Link>
+          <button
+            aria-label="Close navigation"
+            onClick={() => setOpenMobile(false)}
+            className="md:hidden"
+          >
+            <PanelLeftClose size={17} />
+          </button>
+        </div>
         <WorkspaceSwitcher workspaces={workspaces} currentSlug={currentSlug} />
       </SidebarHeader>
-      <Separator className="md-2"/>
-      <SidebarContent>
-        <ManageBoard workspace={currentWorkspace} onWorkspaceUpdate={handleWorkspaceUpdate}/>
-        <Separator/>
-        <BoardList boards={boards} workspaceSlug={currentSlug} workspaceId={currentWorkspace?.id} onBoardsChange={refreshBoards} />
-      </SidebarContent>
-      <SidebarFooter className="border-t border-sidebar-border/50">
-        <SidebarMenu>
+      <SidebarContent className="ws-nav">
+        <SidebarMenu className="px-2">
           <SidebarMenuItem>
-            <CreateBoardButton workspaceSlug={currentSlug} onCreated={refreshBoards} />
+            <Link
+              href={`/workspace/${currentSlug}/dashboard`}
+              aria-current={dashboard ? "page" : undefined}
+              onClick={() => setOpenMobile(false)}
+              className="ws-home"
+            >
+              <LayoutGrid size={17} /> All boards
+            </Link>
           </SidebarMenuItem>
         </SidebarMenu>
-        <Separator/>
-        <SidebarUser user={session.user} workspaceSlug={currentSlug} />
+        <ManageBoard
+          workspace={workspace}
+          onWorkspaceUpdate={updateWorkspace}
+        />
+        <Separator />
+        {error ? (
+          <button className="ws-retry" onClick={refresh}>
+            Reload boards
+          </button>
+        ) : (
+          <BoardList
+            boards={boards}
+            workspaceSlug={currentSlug}
+            workspaceId={workspace?.id}
+            onBoardsChange={refresh}
+          />
+        )}
+      </SidebarContent>
+      <SidebarFooter className="ws-foot">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <CreateBoardButton
+              workspaceSlug={currentSlug}
+              onCreated={refresh}
+            />
+          </SidebarMenuItem>
+        </SidebarMenu>
+        <Separator />
+        <SidebarUser user={user} workspaceSlug={currentSlug} />
       </SidebarFooter>
     </Sidebar>
   );

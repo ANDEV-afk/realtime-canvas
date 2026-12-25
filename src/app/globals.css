@@ -72,6 +72,8 @@
 }
 
 :root {
+  --cb-ui-font: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --cb-ui-tracking: -0.01em;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -150,6 +152,31 @@
   html {
     @apply font-sans;
     scroll-behavior: smooth;
+  }
+}
+
+/* Portals render outside the workspace, so they need the same type as canvas tips. */
+:is(
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="sheet-content"],
+  [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="select-content"],
+  [data-slot="tooltip-content"],
+  .lb-portal,
+  .tlui-menu,
+  .tlui-popover,
+  .tlui-dialog__content,
+  [role="tooltip"]
+) {
+  font-family: var(--cb-ui-font);
+  font-weight: 500;
+  letter-spacing: var(--cb-ui-tracking);
+
+  & :where(.font-heading, button, input, textarea, select) {
+    font-family: inherit;
   }
 }
 
@@ -294,18 +321,39 @@ button[title="Notifications"] .lb-icon {
   box-shadow: 0 2px 4px rgba(0,0,0,0.2) !important;
 }
 
-/* Hide default cursor when cursor-none is applied */
-.cursor-none,
-.cursor-none *,
-.cursor-none input,
-.cursor-none textarea,
-.cursor-none button,
-.cursor-none select,
-.cursor-none [role="button"] {
-  cursor: none !important;
+/* Use the CoolBoard arrow only for ordinary pointer states. */
+@media (any-pointer: fine) and (forced-colors: none) {
+  :root {
+    --cb-arrow: url("/coolboard-cursor.svg") 4 3;
+  }
+  body {
+    cursor: var(--cb-arrow), auto;
+  }
+  body :is(button, a[href], summary, select, [role="button"], [role="menuitem"], [role="option"], .cursor-pointer):not(:disabled, [aria-disabled="true"], .cb-note, .cursor-col-resize, [draggable="true"]) {
+    cursor: var(--cb-arrow), pointer !important;
+  }
+  body .tl-container {
+    --tl-cursor-default: var(--cb-arrow), default !important;
+    --tl-cursor-pointer: var(--cb-arrow), pointer !important;
+  }
+  body :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="submit"], [type="button"], [type="color"]), textarea, [contenteditable="true"]) {
+    cursor: text;
+  }
 }
 
 .landing-page .font-mono {
   font-family: var(--font-figmamono), ui-monospace, monospace;
   letter-spacing: 0.03em;
+}
+
+/* Capture the finished colors so only the star mask animates. */
+html.cb-star *,
+html.cb-star *::before,
+html.cb-star *::after {
+  transition: none !important;
+}
+html.cb-star::view-transition-old(root),
+html.cb-star::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
