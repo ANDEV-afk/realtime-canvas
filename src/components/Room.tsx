@@ -8,6 +8,7 @@ import {
 } from "@liveblocks/react/suspense";
 import { LoaderCircle } from "lucide-react";
 import { LiveMap } from "@liveblocks/client";
+import { getUserColor } from "@/lib/user-color";
 
 interface RoomProps {
   roomId: string;
@@ -45,7 +46,7 @@ export function Room({ roomId, children }: RoomProps) {
           return users.map((user) => ({
             name: user.name || "Anonymous",
             avatar: user.avatar || "",
-            color: user.color || "#3b82f6",
+            color: user.color || getUserColor(user.id),
           }));
         } catch (error) {
           console.error("Error resolving users in Liveblocks:", error);

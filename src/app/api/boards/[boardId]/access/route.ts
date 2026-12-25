@@ -7,6 +7,7 @@ import { Liveblocks } from "@liveblocks/node";
 import { cookies, headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
+import { getUserColor } from "@/lib/user-color";
 
 const liveblocks = new Liveblocks({secret: process.env.LIVEBLOCKS_SECRET_KEY!});
 
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const session = liveblocks.prepareSession(userId, {
       userInfo: {
         name: userName,
-        color: sessionData?.user ? "#3b82f6" : "#10b981",
+        color: getUserColor(userId),
         avatar: userAvatar,
       },
     });

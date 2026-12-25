@@ -47,7 +47,7 @@ export function CanvasTooltips() {
       const header = target.closest(".studio-bar, .ws-trigger");
       if (!header && target.matches(":disabled")) return;
       const panel = target.closest(
-        ".tlui-toolbar, .tlui-style-panel, .tlui-toolbar__overflow, .tlui-buttons__grid",
+        ".tlui-toolbar, .tlui-style-panel, .tlui-toolbar__overflow, .tlui-buttons__grid, .tlui-navigation-panel",
       );
       if (
         (!header && !panel) ||

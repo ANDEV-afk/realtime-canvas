@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useRoom, useOthers } from "@liveblocks/react/suspense";
 import { LiveMap } from "@liveblocks/client";
 import { customAssetStore } from "@/lib/upload-asset";
+import { getUserColor } from "@/lib/user-color";
 import {
   createTLStore,
   defaultShapeUtils,
@@ -161,7 +162,7 @@ export function useStorageStore({
         id: presenceId,
         userId: (`user:${other.connectionId}`) as any,
         userName: other.info?.name || "Guest",
-        color: other.info?.color || "#3b82f6",
+        color: other.info?.color || getUserColor(other.id),
         currentPageId: "page:page" as TLPageId,
         cursor: {
           x: presence.cursor.x,

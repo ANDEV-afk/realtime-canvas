@@ -4,6 +4,7 @@ import { Tldraw } from "tldraw";
 import "tldraw/tldraw.css";
 import { useStorageStore } from "@/hooks/useStorageStore";
 import { useSelf } from "@liveblocks/react/suspense";
+import { getUserColor } from "@/lib/user-color";
 
 export function CollaborativeBoard() {
   // Current authenticated user info fetch karo
@@ -12,7 +13,7 @@ export function CollaborativeBoard() {
   const storeWithStatus = useStorageStore({
     user: {
       id: me?.id ?? "guest-id",
-      color: me?.info?.color ?? "#3062D4",
+      color: me?.info?.color ?? getUserColor(me?.id),
       name: me?.info?.name ?? "Guest User",
     },
   });

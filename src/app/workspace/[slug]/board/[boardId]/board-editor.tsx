@@ -24,6 +24,7 @@ import { VersionHistoryModal } from "@/features/board/_components/VersionHistory
 import { PresenceSync } from "@/features/board/_components/PresenceSync";
 import { CommentsCanvas } from "@/features/board/_components/CommentsCanvas";
 import { NotificationCenter } from "@/features/board/_components/NotificationCenter";
+import { getUserColor } from "@/lib/user-color";
 
 interface BoardData {
   id: string;
@@ -234,7 +235,7 @@ export default function BoardEditor() {
           user={{
             id: session.user.id,
             name: session.user.name || "Anonymous",
-            color: "#3b82f6",
+            color: getUserColor(session.user.id),
           }}
         />
       </Room>

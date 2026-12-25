@@ -3,9 +3,11 @@
 
 import { useOthers, useSelf } from "@liveblocks/react/suspense";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { getUserColor } from "@/lib/user-color";
 
-function Participant({ info, self = false }: {
+function Participant({ info, id, self = false }: {
   info?: { name?: string; avatar?: string; color?: string };
+  id?: string;
   self?: boolean;
 }) {
   const name = info?.name || (self ? "Anonymous" : "Guest User");
@@ -19,7 +21,7 @@ function Participant({ info, self = false }: {
     >
       <Avatar className="size-full">
         {photo && /^https?:\/\//i.test(photo) && <AvatarImage src={photo} alt="" />}
-        <AvatarFallback className="text-white uppercase" style={{ backgroundColor: info?.color || "#7047ef" }}>
+        <AvatarFallback className="text-white uppercase" style={{ backgroundColor: info?.color || getUserColor(id || name) }}>
           {name[0]}
         </AvatarFallback>
       </Avatar>
@@ -40,9 +42,9 @@ export const ActiveUsers = () => {
   return (
     <div className="studio-presence flex shrink-0 items-center gap-1">
         <div className="flex items-center -space-x-2 overflow-visible">
-          {self && <Participant info={self.info} self />}
-          {visibleOthers.map(({ connectionId, info }) => (
-            <Participant key={connectionId} info={info} />
+          {self && <Participant info={self.info} id={self.id} self />}
+          {visibleOthers.map(({ connectionId, id, info }) => (
+            <Participant key={connectionId} info={info} id={id} />
           ))}
 
           {/* Excess Users Counter Badge */}

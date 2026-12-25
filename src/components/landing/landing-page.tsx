@@ -86,10 +86,10 @@ const questions = [
   ],
 ];
 
-function Start({ small = false }) {
+function Start({ small = false, href = "/signup" }: { small?: boolean; href?: string }) {
   return (
     <Button asChild className={small ? "cb-small" : "cb-primary"}>
-      <Link href="/signup">
+      <Link href={href}>
         {small ? "Get started" : "Start drawing free"} <ArrowRight />
       </Link>
     </Button>
@@ -231,7 +231,7 @@ function Examples() {
   );
 }
 
-function Finale() {
+function Finale({ startHref = "/signup" }: { startHref?: string }) {
   const section = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll({
@@ -291,7 +291,7 @@ function Finale() {
         </h2>
         <p>Open a free board and invite your team.</p>
         <Button asChild className="cb-launch">
-          <Link href="/signup">
+          <Link href={startHref}>
             Start drawing free <ArrowUpRight />
           </Link>
         </Button>
@@ -300,7 +300,8 @@ function Finale() {
   );
 }
 
-export function LandingPage() {
+export function LandingPage({ isSignedIn = false }: { isSignedIn?: boolean }) {
+  const startHref = isSignedIn ? "/workspace" : "/signup";
   const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState(-1);
   const demo = useRef<HTMLVideoElement>(null);
@@ -389,7 +390,7 @@ export function LandingPage() {
         <div className="cb-actions">
           <Controls />
           <Link href="/login">Log in</Link>
-          <Start small />
+          <Start small href={startHref} />
           <TipButton
             className="cb-toggle"
             aria-label="Toggle navigation"
@@ -449,7 +450,7 @@ export function LandingPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
           >
-            <Start />
+            <Start href={startHref} />
           </motion.div>
         </motion.section>
       </div>
@@ -625,7 +626,7 @@ export function LandingPage() {
           </div>
         ))}
       </section>
-      <Finale />
+      <Finale startHref={startHref} />
       <footer>
         <div className="cb-footer-main">
           <div>
@@ -641,9 +642,15 @@ export function LandingPage() {
           </div>
           <div>
             <h3>Workspace</h3>
-            <Link href="/login">Log in</Link>
-            <Link href="/signup">Create account</Link>
-            <Link href="/workspace">Open workspace</Link>
+            {isSignedIn ? (
+              <Link href="/workspace">Open workspace</Link>
+            ) : (
+              <>
+                <Link href="/login">Log in</Link>
+                <Link href="/signup">Create account</Link>
+                <Link href="/workspace">Open workspace</Link>
+              </>
+            )}
           </div>
           <div>
             <h3>Resources</h3>

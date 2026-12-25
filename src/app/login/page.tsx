@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AuthShell,
   GoogleIcon,
@@ -12,6 +12,7 @@ import {
   AUTH_REDIRECT_PATH,
   signIn,
   signInWithGoogle,
+  useSession,
 } from "@/lib/auth-client";
 import { SignInInput, signInSchema } from "@/lib/validations/auth";
 import { Button } from "@/components/ui/button";
@@ -20,9 +21,18 @@ import { Label } from "@/components/ui/label";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { data: session } = useSession();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+
+  useEffect(() => {
+    if (!session?.user) return;
+    const redirectTo =
+      new URLSearchParams(window.location.search).get("redirect") ||
+      AUTH_REDIRECT_PATH;
+    router.replace(redirectTo);
+  }, [session, router]);
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
